@@ -56,6 +56,8 @@ MarketplaceAPI.deposit(uuid, 25, "myquests:reward");
 MarketplaceAPI.transfer(buyer, seller, 120, "myauction:sale");
 MarketplaceAPI.notify(seller, "Your item sold!");   // queued if offline
 String text = MarketplaceAPI.format(123);            // "1g 2s 3c"
+MarketplaceAPI.sendMail(uuid, stack);                // into their /mail box, works offline
+MarketplaceAPI.removeShopsIn(dim, min, max);         // forget shops in a box before wiping it
 ```
 
 Listen to `com.marketplace.api.TransactionEvent.Pre` on `NeoForge.EVENT_BUS` and cancel it to block a transaction. Listen to `TransactionEvent.Post` to react after one.

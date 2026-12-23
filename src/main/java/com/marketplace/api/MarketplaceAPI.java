@@ -41,6 +41,33 @@ public final class MarketplaceAPI {
         Economy.notify(server(), player, message);
     }
 
+    /** Puts an item in the player's /mail box (they collect it with /mail). Works for offline players. */
+    public static void sendMail(UUID player, net.minecraft.world.item.ItemStack stack) {
+        com.marketplace.auction.AuctionData.get(server()).addMail(player, stack);
+    }
+
+    /** Items waiting in a player's /mail box (read-only view). */
+    public static java.util.List<net.minecraft.world.item.ItemStack> getMail(UUID player) {
+        return java.util.Collections.unmodifiableList(com.marketplace.auction.AuctionData.get(server()).mail(player));
+    }
+
+    /**
+     * Forgets every shop whose sign or chest lies inside the box (inclusive). Use it before you wipe or
+     * replace blocks without breaking them, so no stale shop is left at those positions. The blocks
+     * themselves are not touched. Returns how many shops were removed.
+     */
+    public static int removeShopsIn(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                                    net.minecraft.core.BlockPos min, net.minecraft.core.BlockPos max) {
+        var data = com.marketplace.shop.ShopData.get(server());
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(min, max);
+        java.util.List<com.marketplace.shop.Shop> doomed = new java.util.ArrayList<>();
+        for (var s : data.all()) {
+            if (s.dimension.equals(dimension) && (box.isInside(s.signPos) || (!s.admin && box.isInside(s.chestPos)))) doomed.add(s);
+        }
+        doomed.forEach(data::remove);
+        return doomed.size();
+    }
+
     /** {@code 123 -> "1g 2s 3c"} */
     public static String format(long copper) {
         return Money.format(copper);
