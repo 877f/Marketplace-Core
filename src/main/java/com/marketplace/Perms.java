@@ -22,6 +22,12 @@ public final class Perms {
     public static final PermissionNode<Boolean> DEPOSIT = everyone("command.deposit");
     public static final PermissionNode<Boolean> SELL = everyone("command.sell");
     public static final PermissionNode<Boolean> SHOP_CREATE = everyone("shop.create");
+    public static final PermissionNode<Boolean> SERVER_SHOP = everyone("command.shop");
+    public static final PermissionNode<Boolean> AUCTION = everyone("command.ah");
+    public static final PermissionNode<Boolean> MAIL = everyone("command.mail");
+    public static final PermissionNode<Boolean> TRADE = everyone("command.trade");
+    public static final PermissionNode<Boolean> HOME = everyone("command.home");
+    public static final PermissionNode<Boolean> ACCEPTOR_PLACE = everyone("acceptor.place");
     /** /eco give|take|set */
     public static final PermissionNode<Boolean> ADMIN_ECO = admin("admin.eco");
     /** Open, break and manage anyone's shop. */
@@ -39,7 +45,8 @@ public final class Perms {
     }
 
     public static void gather(PermissionGatherEvent.Nodes event) {
-        event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, ADMIN_ECO, ADMIN_SHOPS);
+        event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, SERVER_SHOP, AUCTION, MAIL,
+                TRADE, HOME, ACCEPTOR_PLACE, ADMIN_ECO, ADMIN_SHOPS);
     }
 
     public static boolean has(ServerPlayer player, PermissionNode<Boolean> node) {

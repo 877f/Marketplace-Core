@@ -34,12 +34,22 @@ public class MarketplaceCore {
     public MarketplaceCore(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SYNCED, Config.SPEC);
         ModItems.register(modBus);
+        com.marketplace.block.ModBlocks.register(modBus);
         com.marketplace.test.MarketplaceGameTests.register(modBus);
         // Run before NeoForge's own chest provider so our answer wins for shop chests.
         modBus.addListener(EventPriority.HIGHEST, MarketplaceCore::registerCapabilities);
 
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(EconomyCommands::register);
+        bus.addListener(com.marketplace.command.MarketCommands::register);
+        bus.addListener(com.marketplace.home.HomeCommands::register);
+        bus.addListener(com.marketplace.home.HomeCommands::onServerStopped);
+        bus.addListener(com.marketplace.auction.AuctionHouse::onServerTick);
+        bus.addListener(com.marketplace.auction.AuctionHouse::onLogin);
+        bus.addListener(com.marketplace.trade.TradeManager::onServerTick);
+        bus.addListener(com.marketplace.trade.TradeManager::onServerStopped);
+        bus.addListener(com.marketplace.block.AcceptorProtection::onBreak);
+        bus.addListener(com.marketplace.block.AcceptorProtection::onPlace);
         bus.addListener(Perms::gather);
         bus.addListener(MarketplaceCore::addReloadListeners);
         bus.addListener(MarketplaceCore::onLogin);
@@ -58,6 +68,7 @@ public class MarketplaceCore {
 
     private static void addReloadListeners(AddServerReloadListenersEvent event) {
         event.addListener(SellPrices.ID, new SellPrices());
+        event.addListener(com.marketplace.shop.ServerCatalog.ID, new com.marketplace.shop.ServerCatalog());
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

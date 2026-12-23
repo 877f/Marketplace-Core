@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "marketplace:block/coin_acceptor_top_on",
+    "bottom": "marketplace:block/coin_acceptor_bottom",
+    "side": "marketplace:block/coin_acceptor_side_on"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Rare & Uncraftable",
+  "icon": "minecraft:totem_of_undying",
+  "order": 2,
+  "entries": [
+    { "item": "minecraft:name_tag",               "count": 1, "price": 50 },
+    { "item": "minecraft:saddle",                 "count": 1, "price": 50 },
+    { "item": "minecraft:sponge",                 "count": 8, "price": 40 },
+    { "item": "minecraft:diamond_horse_armor",    "count": 1, "price": 100 },
+    { "item": "minecraft:shulker_shell",          "count": 1, "price": 200 },
+    { "item": "minecraft:enchanted_golden_apple", "count": 1, "price": 200 },
+    { "item": "minecraft:totem_of_undying",       "count": 1, "price": 300 },
+    { "item": "minecraft:heart_of_the_sea",       "count": 1, "price": 500 },
+    { "item": "minecraft:trident",                "count": 1, "price": 800 },
+    { "item": "minecraft:elytra",                 "count": 1, "price": 2500 }
+  ]
+}

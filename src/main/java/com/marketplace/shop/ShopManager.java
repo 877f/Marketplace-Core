@@ -104,7 +104,7 @@ public final class ShopManager {
         if (s == null) return null;
         if (!level.isLoaded(s.signPos) || !level.isLoaded(s.chestPos)) return s;
         if (level.getBlockEntity(s.signPos) instanceof SignBlockEntity
-                && level.getBlockState(s.chestPos).getBlock() instanceof ChestBlock) return s;
+                && (s.admin || level.getBlockState(s.chestPos).getBlock() instanceof ChestBlock)) return s;
         data.remove(s);
         MinecraftServer server = level.getServer();
         // May be called from inside a capability lookup, so invalidate on the next task instead of now.
@@ -113,13 +113,16 @@ public final class ShopManager {
         return null;
     }
 
+    /** The shop's chest inventory; always null for admin shops. */
     public static @Nullable Container container(ServerLevel level, Shop s) {
+        if (s.admin) return null;
         BlockState st = level.getBlockState(s.chestPos);
         if (st.getBlock() instanceof ChestBlock cb) return ChestBlock.getContainer(cb, st, level, s.chestPos, true);
         return null;
     }
 
     public static boolean canManage(ServerPlayer player, Shop s) {
+        if (s.admin) return Perms.has(player, Perms.ADMIN_SHOPS);
         return player.getUUID().equals(s.owner) || Perms.has(player, Perms.ADMIN_SHOPS);
     }
 
@@ -146,10 +149,22 @@ public final class ShopManager {
         player.sendSystemMessage(Component.literal("Shop created! Right-click the sign to choose items and prices.").withStyle(ChatFormatting.GREEN));
     }
 
+    private static void createAdminShop(ServerLevel level, BlockPos signPos, ServerPlayer player) {
+        if (!Perms.has(player, Perms.ADMIN_SHOPS)) {
+            player.sendSystemMessage(Component.literal("Only admins can create admin shops.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        Shop s = new Shop(level.dimension(), signPos, signPos, player.getUUID(), "Server", false, List.of(), true);
+        ShopData.get(level.getServer()).add(s);
+        updateSign(level, s);
+        player.sendSystemMessage(Component.literal("Admin shop created (infinite stock). Right-click the sign to set it up.").withStyle(ChatFormatting.GREEN));
+    }
+
     public static void updateSign(ServerLevel level, Shop s) {
         if (!(level.getBlockEntity(s.signPos) instanceof SignBlockEntity sign)) return;
         Component[] lines = {
-                Component.literal("[Shop]").withStyle(ChatFormatting.DARK_BLUE, ChatFormatting.BOLD),
+                s.admin ? Component.literal("[AdminShop]").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)
+                        : Component.literal("[Shop]").withStyle(ChatFormatting.DARK_BLUE, ChatFormatting.BOLD),
                 Component.literal(s.ownerName),
                 Component.literal(s.buying ? "Buying" : "Selling").withStyle(s.buying ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GREEN),
                 Component.literal("Right-click").withStyle(ChatFormatting.DARK_GRAY)
@@ -163,6 +178,7 @@ public final class ShopManager {
     }
 
     public static void invalidate(ServerLevel level, Shop s) {
+        if (s.admin) return;
         level.invalidateCapabilities(s.chestPos);
         BlockPos other = otherHalf(level.getBlockState(s.chestPos), s.chestPos);
         if (other != null) level.invalidateCapabilities(other);
@@ -205,6 +221,7 @@ public final class ShopManager {
         MinecraftServer server = event.getServer();
         if (PENDING.isEmpty() || server.getTickCount() % 10 != 0) return;
         String trigger = Config.SHOP_TRIGGER.get().trim();
+        String adminTrigger = Config.ADMIN_SHOP_TRIGGER.get().trim();
         Iterator<Pending> it = PENDING.iterator();
         List<Runnable> creations = new ArrayList<>();
         while (it.hasNext()) {
@@ -220,11 +237,12 @@ public final class ShopManager {
                 continue;
             }
             String first = sign.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().trim();
-            if (!first.equalsIgnoreCase(trigger)) continue;
+            boolean admin = first.equalsIgnoreCase(adminTrigger);
+            if (!admin && !first.equalsIgnoreCase(trigger)) continue;
             it.remove();
             ServerPlayer player = server.getPlayerList().getPlayer(p.player());
             if (player != null && shopForSign(level, p.pos()) == null) {
-                creations.add(() -> createShop(level, p.pos(), player));
+                creations.add(admin ? () -> createAdminShop(level, p.pos(), player) : () -> createShop(level, p.pos(), player));
             }
         }
         creations.forEach(Runnable::run);
@@ -267,7 +285,7 @@ public final class ShopManager {
 
         if (!(event.getPlayer() instanceof ServerPlayer player) || !canManage(player, s)) {
             event.setCanceled(true);
-            event.getPlayer().sendSystemMessage(Component.literal("This is " + s.ownerName + "'s shop.").withStyle(ChatFormatting.RED));
+            event.getPlayer().sendSystemMessage(Component.literal(s.admin ? "This is an admin shop." : "This is " + s.ownerName + "'s shop.").withStyle(ChatFormatting.RED));
             return;
         }
         if (pos.equals(s.signPos) || pos.equals(s.chestPos)) {

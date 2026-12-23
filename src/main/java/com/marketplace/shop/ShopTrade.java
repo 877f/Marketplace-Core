@@ -86,10 +86,42 @@ public final class ShopTrade {
 
     // ------------------------------------------------------------------ trades
 
+    /** Gives {@code count} of the template, split into legal stack sizes. */
+    private static void giveCopies(ServerPlayer player, ItemStack template, int count) {
+        int max = template.getMaxStackSize();
+        while (count > 0) {
+            int n = Math.min(count, max);
+            Coins.giveOrDrop(player, template.copyWithCount(n));
+            count -= n;
+        }
+    }
+
+    /** Admin shops: infinite stock, money goes to/from the server. */
+    private static Result adminTrade(ServerPlayer customer, MinecraftServer server, Shop s, Shop.Listing l) {
+        if (!s.buying) {
+            if (!Economy.has(server, customer.getUUID(), l.price)) {
+                return new Result(false, "You can't afford that (" + Money.format(l.price) + ").");
+            }
+            if (!Economy.withdraw(server, customer.getUUID(), l.price, "admin_shop_buy")) {
+                return new Result(false, "The transaction was blocked.");
+            }
+            giveCopies(customer, l.template, l.quantity);
+            return new Result(true, "Bought " + describe(l) + " for " + Money.format(l.price) + ".");
+        }
+        Inventory inv = customer.getInventory();
+        if (countInInventory(inv, l) < l.quantity) return new Result(false, "You need " + describe(l) + " to sell.");
+        if (!Economy.deposit(server, customer.getUUID(), l.price, "admin_shop_sell")) {
+            return new Result(false, "The transaction was blocked.");
+        }
+        take(inv, Inventory.INVENTORY_SIZE, l, l.quantity, stack -> {});
+        return new Result(true, "Sold " + describe(l) + " for " + Money.format(l.price) + ".");
+    }
+
     /** Customer buys from a selling shop. */
     public static Result buy(ServerPlayer customer, ServerLevel level, Shop s, Shop.Listing l) {
         MinecraftServer server = level.getServer();
         if (!l.isActive()) return new Result(false, "Nothing is listed there.");
+        if (s.admin) return adminTrade(customer, server, s, l);
         if (customer.getUUID().equals(s.owner)) return new Result(false, "You can't trade with your own shop.");
         Container c = ShopManager.container(level, s);
         if (c == null) return new Result(false, "This shop's chest is missing.");
@@ -100,7 +132,7 @@ public final class ShopTrade {
         if (!Economy.transfer(server, customer.getUUID(), s.owner, l.price, "shop_buy")) {
             return new Result(false, "The transaction was blocked.");
         }
-        take(c, c.getContainerSize(), l, l.quantity, stack -> Coins.giveOrDrop(customer, stack));
+        take(c, c.getContainerSize(), l, l.quantity, stack -> giveCopies(customer, stack, stack.getCount()));
 
         Economy.notify(server, s.owner, customer.getScoreboardName() + " bought " + describe(l)
                 + " from your shop at " + s.where() + " for " + Money.format(l.price) + ".");
@@ -115,6 +147,7 @@ public final class ShopTrade {
     public static Result sell(ServerPlayer customer, ServerLevel level, Shop s, Shop.Listing l) {
         MinecraftServer server = level.getServer();
         if (!l.isActive()) return new Result(false, "Nothing is listed there.");
+        if (s.admin) return adminTrade(customer, server, s, l);
         if (customer.getUUID().equals(s.owner)) return new Result(false, "You can't trade with your own shop.");
         Container c = ShopManager.container(level, s);
         if (c == null) return new Result(false, "This shop's chest is missing.");

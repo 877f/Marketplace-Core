@@ -30,6 +30,66 @@ public final class Config {
             .comment("Largest number of items a single shop trade can move.")
             .defineInRange("maxQuantityPerTrade", 64, 1, 64);
 
+    public static final ModConfigSpec.ConfigValue<String> ADMIN_SHOP_TRIGGER = B
+            .comment("First line that makes an admin shop (infinite stock, no chest needed). Only admins can create these.")
+            .define("adminSignTrigger", "[AdminShop]");
+
+    static {
+        B.pop().push("auction");
+    }
+
+    public static final ModConfigSpec.DoubleValue AH_LISTING_FEE = B
+            .comment("Fee to list an item, as a fraction of the asking price. Not refunded.")
+            .defineInRange("listingFee", 0.02, 0.0, 1.0);
+
+    public static final ModConfigSpec.LongValue AH_LISTING_FEE_MIN = B
+            .comment("Minimum listing fee in copper.")
+            .defineInRange("listingFeeMin", 1L, 0L, Long.MAX_VALUE);
+
+    public static final ModConfigSpec.DoubleValue AH_SALE_TAX = B
+            .comment("Tax taken from the seller's payout when an item sells.")
+            .defineInRange("saleTax", 0.05, 0.0, 1.0);
+
+    public static final ModConfigSpec.IntValue AH_MAX_LISTINGS = B
+            .comment("Active listings allowed per player.")
+            .defineInRange("maxListingsPerPlayer", 10, 1, 1000);
+
+    public static final ModConfigSpec.DoubleValue AH_DURATION_HOURS = B
+            .comment("Real-time hours before an unsold listing expires and goes to the seller's /mail.")
+            .defineInRange("listingHours", 48.0, 0.01, 10000.0);
+
+    static {
+        B.pop().push("trade");
+    }
+
+    public static final ModConfigSpec.IntValue TRADE_COUNTDOWN = B
+            .comment("Seconds both players must stay Ready before a /trade completes.")
+            .defineInRange("countdownSeconds", 3, 0, 60);
+
+    public static final ModConfigSpec.IntValue TRADE_REQUEST_TIMEOUT = B
+            .comment("Seconds a /trade request stays open.")
+            .defineInRange("requestTimeoutSeconds", 60, 5, 3600);
+
+    static {
+        B.pop().push("homes");
+    }
+
+    public static final ModConfigSpec.BooleanValue HOMES_ENABLED = B
+            .comment("Enable /sethome, /home, /delhome and /homes. Turn off if you use another homes mod.")
+            .define("enabled", true);
+
+    public static final ModConfigSpec.IntValue HOMES_MAX = B
+            .comment("Homes allowed per player.")
+            .defineInRange("maxHomes", 3, 1, 1000);
+
+    public static final ModConfigSpec.LongValue HOMES_FEE = B
+            .comment("Copper charged per /home teleport (0 = free).")
+            .defineInRange("teleportFee", 5L, 0L, Long.MAX_VALUE);
+
+    public static final ModConfigSpec.IntValue HOMES_COOLDOWN = B
+            .comment("Seconds between /home teleports.")
+            .defineInRange("cooldownSeconds", 30, 0, 86400);
+
     static {
         B.pop().push("sell");
     }

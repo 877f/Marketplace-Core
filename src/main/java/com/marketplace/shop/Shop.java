@@ -54,9 +54,10 @@ public class Shop {
             UUIDUtil.CODEC.fieldOf("owner").forGetter(s -> s.owner),
             Codec.STRING.optionalFieldOf("owner_name", "?").forGetter(s -> s.ownerName),
             Codec.BOOL.optionalFieldOf("buying", false).forGetter(s -> s.buying),
-            Listing.CODEC.listOf().optionalFieldOf("listings", List.of()).forGetter(s -> s.listings)
-    ).apply(i, (dim, sign, chest, owner, name, buying, listings) ->
-            new Shop(ResourceKey.create(Registries.DIMENSION, dim), sign, chest, owner, name, buying, listings)));
+            Listing.CODEC.listOf().optionalFieldOf("listings", List.of()).forGetter(s -> s.listings),
+            Codec.BOOL.optionalFieldOf("admin", false).forGetter(s -> s.admin)
+    ).apply(i, (dim, sign, chest, owner, name, buying, listings, admin) ->
+            new Shop(ResourceKey.create(Registries.DIMENSION, dim), sign, chest, owner, name, buying, listings, admin)));
 
     public final ResourceKey<Level> dimension;
     public final BlockPos signPos;
@@ -65,8 +66,15 @@ public class Shop {
     public String ownerName;
     public boolean buying;
     public final List<Listing> listings;
+    /** Admin shops have no chest (chestPos == signPos), infinite stock, and trade with the server's money. */
+    public final boolean admin;
 
     public Shop(ResourceKey<Level> dimension, BlockPos signPos, BlockPos chestPos, UUID owner, String ownerName, boolean buying, List<Listing> listings) {
+        this(dimension, signPos, chestPos, owner, ownerName, buying, listings, false);
+    }
+
+    public Shop(ResourceKey<Level> dimension, BlockPos signPos, BlockPos chestPos, UUID owner, String ownerName, boolean buying, List<Listing> listings, boolean admin) {
+        this.admin = admin;
         this.dimension = dimension;
         this.signPos = signPos.immutable();
         this.chestPos = chestPos.immutable();

@@ -1,0 +1,298 @@
+package com.marketplace.test;
+
+import com.marketplace.MarketplaceCore;
+import com.marketplace.auction.AuctionData;
+import com.marketplace.auction.AuctionHouse;
+import com.marketplace.auction.MailMenu;
+import com.marketplace.block.CoinAcceptorBlock;
+import com.marketplace.block.CoinAcceptorBlockEntity;
+import com.marketplace.block.ModBlocks;
+import com.marketplace.economy.Economy;
+import com.marketplace.item.Coins;
+import com.marketplace.item.ModItems;
+import com.marketplace.shop.ServerCatalog;
+import com.marketplace.shop.ServerShopMenu;
+import com.marketplace.shop.Shop;
+import com.marketplace.shop.ShopData;
+import com.marketplace.shop.ShopManager;
+import com.marketplace.shop.ShopTrade;
+import com.marketplace.trade.TradeManager;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Tests for admin shops, /shop, the auction house and mail, /trade, homes and the Coin Acceptor. */
+final class FeatureGameTests {
+    static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
+            DeferredRegister.create(Registries.TEST_FUNCTION, MarketplaceCore.MODID);
+
+    static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
+            "admin_shop", FeatureGameTests::adminShop,
+            "server_catalog", FeatureGameTests::serverCatalog,
+            "auction_and_mail", FeatureGameTests::auctionAndMail,
+            "trade_window", FeatureGameTests::tradeWindow,
+            "homes", FeatureGameTests::homes,
+            "coin_acceptor", FeatureGameTests::coinAcceptor);
+
+    static {
+        TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> fn));
+    }
+
+    private FeatureGameTests() {}
+
+    private static ServerPlayer player(GameTestHelper h, long balance) {
+        @SuppressWarnings("removal")
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        Economy.set(h.getLevel().getServer(), p.getUUID(), balance, "test");
+        return p;
+    }
+
+    private static int count(ServerPlayer p, Item item) {
+        int n = 0;
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (s.is(item)) n += s.getCount();
+        }
+        return n;
+    }
+
+    private static void click(AbstractContainerMenu menu, int slot, ServerPlayer p) {
+        menu.clicked(slot, 0, ContainerInput.PICKUP, p);
+    }
+
+    // ------------------------------------------------------------------ admin shop
+
+    private static void adminShop(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        BlockPos sign = h.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+        ServerPlayer customer = player(h, 100);
+
+        Shop s = new Shop(level.dimension(), sign, sign, UUID.randomUUID(), "Server", false, List.of(), true);
+        ShopData.get(server).add(s);
+        h.assertTrue(ShopManager.shopForSign(level, sign) == s, "admin shop survives without a chest");
+        Shop.Listing l = s.listings.get(0);
+        l.template = new ItemStack(Items.ENDER_PEARL);
+        l.quantity = 20; // more than one stack of pearls (16)
+        l.price = 30;
+
+        h.assertTrue(ShopTrade.buy(customer, level, s, l).ok(), "buy from admin shop");
+        h.assertTrue(count(customer, Items.ENDER_PEARL) == 20, "got 20 pearls (split into legal stacks)");
+        h.assertTrue(Economy.balance(server, customer.getUUID()) == 70, "paid the server 30c");
+        h.assertTrue(ShopTrade.buy(customer, level, s, l).ok() && ShopTrade.buy(customer, level, s, l).ok(), "infinite stock");
+        h.assertTrue(!ShopTrade.buy(customer, level, s, l).ok(), "can't buy with 10c left");
+
+        s.buying = true;
+        long before = Economy.balance(server, customer.getUUID());
+        h.assertTrue(ShopTrade.sell(customer, level, s, l).ok(), "sell to admin shop");
+        h.assertTrue(Economy.balance(server, customer.getUUID()) == before + 30 && count(customer, Items.ENDER_PEARL) == 40, "server paid, pearls taken");
+
+        // A non-admin writing [AdminShop] gets nothing.
+        BlockPos chest = h.absolutePos(new BlockPos(3, 1, 1));
+        BlockPos sign2 = chest.relative(Direction.SOUTH);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(sign2, Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.SOUTH));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, sign2), Blocks.CHEST.defaultBlockState(), customer));
+        var sbe = (net.minecraft.world.level.block.entity.SignBlockEntity) level.getBlockEntity(sign2);
+        List<net.minecraft.network.chat.Component> lines = List.of(net.minecraft.network.chat.Component.literal("[AdminShop]"),
+                net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty());
+        sbe.setText(new net.minecraft.world.level.block.entity.SignText(lines, lines, net.minecraft.world.item.DyeColor.BLACK, false),
+                net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(ShopManager.shopForSign(level, sign2) == null, "non-admins can't create admin shops");
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ /shop
+
+    private static void serverCatalog(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        List<ServerCatalog.Category> cats = ServerCatalog.categories();
+        h.assertTrue(cats.size() == 3, "3 default categories, got " + cats.size());
+        h.assertTrue(cats.get(0).name().equals("Building Blocks"), "sorted by order");
+
+        ServerPlayer p = player(h, 1000);
+        ServerShopMenu.open(p);
+        AbstractContainerMenu menu = p.containerMenu;
+        h.assertTrue(menu instanceof ServerShopMenu, "/shop opened");
+        click(menu, 0, p); // Building Blocks
+        ServerCatalog.Entry first = cats.get(0).entries().get(0);
+        click(menu, 0, p); // first item
+        h.assertTrue(Economy.balance(server, p.getUUID()) == 1000 - first.price(), "charged " + first.price());
+        h.assertTrue(count(p, first.item()) == first.count(), "received the items");
+        click(menu, 45, p); // back
+        click(menu, 2, p); // Rare
+        Economy.set(server, p.getUUID(), 0, "test");
+        click(menu, 0, p);
+        h.assertTrue(count(p, Items.NAME_TAG) == 0, "can't buy without money");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ auction + mail
+
+    private static void auctionAndMail(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        AuctionData data = AuctionData.get(server);
+        ServerPlayer seller = player(h, 100);
+        ServerPlayer buyer = player(h, 1000);
+
+        h.assertTrue(!AuctionHouse.list(seller, 50).ok(), "empty hand can't list");
+        seller.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 3));
+        AuctionHouse.Result r = AuctionHouse.list(seller, 200);
+        h.assertTrue(r.ok(), "listed: " + r.message());
+        h.assertTrue(seller.getMainHandItem().isEmpty(), "item taken from hand");
+        h.assertTrue(Economy.balance(server, seller.getUUID()) == 96, "2% listing fee (4c) charged");
+
+        AuctionData.Listing l = data.listings().stream().filter(x -> x.seller().equals(seller.getUUID())).findFirst().orElseThrow();
+        h.assertTrue(!AuctionHouse.buy(seller, l.id()).ok(), "can't buy own listing");
+        h.assertTrue(AuctionHouse.buy(buyer, l.id()).ok(), "bought");
+        h.assertTrue(count(buyer, Items.DIAMOND) == 3, "buyer got diamonds");
+        h.assertTrue(Economy.balance(server, buyer.getUUID()) == 800, "buyer paid 2g");
+        h.assertTrue(Economy.balance(server, seller.getUUID()) == 96 + 190, "seller got 2g minus 5% tax");
+        h.assertTrue(!AuctionHouse.buy(buyer, l.id()).ok(), "listing is gone after sale");
+
+        // Listing limit.
+        for (int i = 0; i < 10; i++) {
+            seller.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            h.assertTrue(AuctionHouse.list(seller, 1).ok(), "listing " + i);
+        }
+        seller.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        h.assertTrue(!AuctionHouse.list(seller, 1).ok(), "11th listing refused");
+
+        // Expiry -> mail.
+        UUID other = UUID.randomUUID();
+        data.add(new AuctionData.Listing(UUID.randomUUID(), seller.getUUID(), "seller", new ItemStack(Items.EMERALD, 5), 10, 0, 1));
+        AuctionHouse.processExpired(server);
+        h.assertTrue(data.mail(seller.getUUID()).stream().anyMatch(s -> s.is(Items.EMERALD)), "expired listing went to mail");
+
+        MailMenu.open(seller);
+        click(seller.containerMenu, 49, seller); // take all
+        h.assertTrue(count(seller, Items.EMERALD) == 5 && data.mail(seller.getUUID()).isEmpty(), "mail collected");
+        h.assertTrue(data.mail(other).isEmpty(), "no stray mail");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ /trade
+
+    private static void tradeWindow(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer a = player(h, 500);
+        ServerPlayer b = player(h, 500);
+        a.getInventory().add(new ItemStack(Items.DIAMOND, 7));
+
+        h.assertTrue(TradeManager.request(a, a).contains("yourself"), "can't trade with yourself");
+        TradeManager.request(a, b);
+        h.assertTrue(TradeManager.accept(b) == null, "accepted");
+        AbstractContainerMenu ma = a.containerMenu;
+        AbstractContainerMenu mb = b.containerMenu;
+        h.assertTrue(TradeManager.isTrading(a.getUUID()) && ma != mb && ma.getClass().getSimpleName().equals("TradeMenu"), "both windows open");
+
+        // A offers 7 diamonds by shift-clicking them in; B offers 1s 2c.
+        int diamondSlot = -1;
+        for (int i = 54; i < ma.slots.size(); i++) if (ma.slots.get(i).getItem().is(Items.DIAMOND)) diamondSlot = i;
+        ma.clicked(diamondSlot, 0, ContainerInput.QUICK_MOVE, a);
+        h.assertTrue(ma.getSlot(0).getItem().is(Items.DIAMOND) && count(a, Items.DIAMOND) == 0, "diamonds moved into the offer");
+        mb.clicked(38, 1, ContainerInput.PICKUP, b); // +1s
+        mb.clicked(38, 0, ContainerInput.PICKUP, b); // +1c
+        mb.clicked(38, 0, ContainerInput.PICKUP, b); // +1c
+
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(mb.getSlot(5).getItem().is(Items.DIAMOND), "B sees A's offer mirrored");
+            click(ma, 45, a); // ready
+            click(mb, 45, b); // ready
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(!TradeManager.isTrading(a.getUUID()), "trade finished");
+            h.assertTrue(count(b, Items.DIAMOND) == 7, "B received the diamonds");
+            h.assertTrue(Economy.balance(server, a.getUUID()) == 512 && Economy.balance(server, b.getUUID()) == 488, "money moved");
+        });
+    }
+
+    // ------------------------------------------------------------------ homes
+
+    private static void homes(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer p = player(h, 100);
+        BlockPos home = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome base");
+        p.teleportTo(h.getLevel(), home.getX() + 5.5, home.getY() + 3, home.getZ() + 5.5, java.util.Set.of(), 0, 0, true);
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "home base");
+        h.assertTrue(p.blockPosition().equals(home), "teleported home, at " + p.blockPosition());
+        h.assertTrue(Economy.balance(server, p.getUUID()) == 95, "5c fee charged");
+
+        p.teleportTo(h.getLevel(), home.getX() + 5.5, home.getY() + 3, home.getZ() + 5.5, java.util.Set.of(), 0, 0, true);
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "home base");
+        h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, p.getUUID()) == 95, "cooldown blocks a second teleport");
+
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome b");
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome c");
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome d");
+        h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 3, "limited to 3 homes");
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "delhome b");
+        h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 2, "delhome works");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ coin acceptor
+
+    private static void coinAcceptor(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos lamp = pos.relative(Direction.EAST);
+        level.setBlockAndUpdate(pos, ModBlocks.COIN_ACCEPTOR.get().defaultBlockState());
+        level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+        ServerPlayer owner = player(h, 0);
+        ServerPlayer customer = player(h, 15);
+        CoinAcceptorBlockEntity be = (CoinAcceptorBlockEntity) level.getBlockEntity(pos);
+        be.setOwner(owner.getUUID(), "owner");
+        be.setPrice(10);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+
+        // Pay from balance.
+        level.getBlockState(pos).useWithoutItem(level, customer, hit);
+        h.assertTrue(level.getBlockState(pos).getValue(CoinAcceptorBlock.POWERED), "powered after paying");
+        h.assertTrue(Economy.balance(server, customer.getUUID()) == 5 && Economy.balance(server, owner.getUUID()) == 10, "10c moved to owner");
+        h.assertTrue(level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "lamp lit by the pulse");
+
+        h.runAfterDelay(be.pulseTicks() + 5, () -> {
+            h.assertTrue(!level.getBlockState(pos).getValue(CoinAcceptorBlock.POWERED), "pulse ended");
+            // Can't afford with balance alone.
+            level.getBlockState(pos).useWithoutItem(level, customer, hit);
+            h.assertTrue(!level.getBlockState(pos).getValue(CoinAcceptorBlock.POWERED), "no pulse without payment");
+            // Pay with a gold coin in hand: 90c change comes back as coins.
+            ItemStack gold = new ItemStack(ModItems.GOLD_COIN.get());
+            customer.setItemInHand(InteractionHand.MAIN_HAND, gold);
+            level.getBlockState(pos).useItemOn(gold, level, customer, InteractionHand.MAIN_HAND, hit);
+            int coins = 0;
+            for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) coins += (int) Coins.valueOf(customer.getInventory().getItem(i));
+            h.assertTrue(coins == 90, "90c change, got " + coins);
+            h.assertTrue(Economy.balance(server, owner.getUUID()) == 20 && be.earned() == 20, "owner earned 20c total");
+            h.succeed();
+        });
+    }
+}

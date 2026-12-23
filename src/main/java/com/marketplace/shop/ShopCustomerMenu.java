@@ -29,7 +29,7 @@ public class ShopCustomerMenu extends ServerMenu {
     private int ticks;
 
     public static void open(ServerPlayer player, ServerLevel level, Shop shop) {
-        String title = shop.ownerName + "'s Shop" + (shop.buying ? " (Buying)" : "");
+        String title = (shop.admin ? "Server Shop" : shop.ownerName + "'s Shop") + (shop.buying ? " (Buying)" : "");
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> new ShopCustomerMenu(id, inv, level, shop),
                 Component.literal(title)));
     }
@@ -91,15 +91,15 @@ public class ShopCustomerMenu extends ServerMenu {
             List<Component> lore = new ArrayList<>();
             if (shop.buying) {
                 lore.add(Gui.text("Sell " + l.quantity + " for ", ChatFormatting.WHITE).append(Gui.text(Money.format(l.price), ChatFormatting.GOLD)));
-                int room = chest == null ? 0 : ShopTrade.space(chest, l);
+                int room = shop.admin ? Integer.MAX_VALUE : chest == null ? 0 : ShopTrade.space(chest, l);
                 int have = ShopTrade.countInInventory(player.getInventory(), l);
                 lore.add(Gui.text("You have: " + have, ChatFormatting.GRAY));
                 if (room < l.quantity) lore.add(Gui.text("Shop chest is full", ChatFormatting.RED));
                 else lore.add(Gui.text("Click to sell", ChatFormatting.GREEN));
             } else {
                 lore.add(Gui.text("Buy " + l.quantity + " for ", ChatFormatting.WHITE).append(Gui.text(Money.format(l.price), ChatFormatting.GOLD)));
-                int stock = chest == null ? 0 : ShopTrade.count(chest, l);
-                lore.add(Gui.text("In stock: " + stock, ChatFormatting.GRAY));
+                int stock = shop.admin ? Integer.MAX_VALUE : chest == null ? 0 : ShopTrade.count(chest, l);
+                lore.add(Gui.text("In stock: " + (shop.admin ? "unlimited" : String.valueOf(stock)), ChatFormatting.GRAY));
                 if (stock < l.quantity) lore.add(Gui.text("Out of stock", ChatFormatting.RED));
                 else lore.add(Gui.text("Click to buy", ChatFormatting.GREEN));
             }
@@ -107,7 +107,7 @@ public class ShopCustomerMenu extends ServerMenu {
             set(LISTING_SLOTS[i], Gui.withLore(display, lore));
         }
 
-        set(INFO, Gui.button(Items.OAK_SIGN, shop.ownerName + "'s Shop", ChatFormatting.AQUA,
+        set(INFO, Gui.button(Items.OAK_SIGN, shop.admin ? "Server Shop" : shop.ownerName + "'s Shop", ChatFormatting.AQUA,
                 shop.buying ? "This shop BUYS items from you." : "This shop SELLS items to you.",
                 "Each click is one trade."));
         set(BALANCE, Gui.button(Items.GOLD_INGOT, "Your balance", ChatFormatting.GOLD,

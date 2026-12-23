@@ -42,6 +42,8 @@ public final class ModItems {
             event.accept(GOLD_COIN);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(COIN_POUCH);
+        } else if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
+            event.accept(com.marketplace.block.ModBlocks.COIN_ACCEPTOR_ITEM);
         }
     }
 }

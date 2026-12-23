@@ -1,0 +1,16 @@
+{
+  "name": "Decoration",
+  "icon": "minecraft:lantern",
+  "order": 1,
+  "entries": [
+    { "item": "minecraft:lantern",         "count": 16, "price": 8 },
+    { "item": "minecraft:end_rod",         "count": 16, "price": 15 },
+    { "item": "minecraft:candle",          "count": 16, "price": 8 },
+    { "item": "minecraft:bookshelf",       "count": 16, "price": 20 },
+    { "item": "minecraft:flower_pot",      "count": 16, "price": 5 },
+    { "item": "minecraft:item_frame",      "count": 16, "price": 6 },
+    { "item": "minecraft:glow_item_frame", "count": 16, "price": 15 },
+    { "item": "minecraft:painting",        "count": 8,  "price": 6 },
+    { "item": "minecraft:glow_ink_sac",    "count": 16, "price": 15 }
+  ]
+}

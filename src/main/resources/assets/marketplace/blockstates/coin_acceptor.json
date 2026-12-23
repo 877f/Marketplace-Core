@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "powered=false": { "model": "marketplace:block/coin_acceptor" },
+    "powered=true":  { "model": "marketplace:block/coin_acceptor_on" }
+  }
+}

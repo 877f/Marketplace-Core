@@ -2,5 +2,6 @@
   "item.marketplace.copper_coin": "Copper Coin",
   "item.marketplace.silver_coin": "Silver Coin",
   "item.marketplace.gold_coin": "Gold Coin",
-  "item.marketplace.coin_pouch": "Coin Pouch"
+  "item.marketplace.coin_pouch": "Coin Pouch",
+  "block.marketplace.coin_acceptor": "Coin Acceptor"
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Building Blocks",
+  "icon": "minecraft:bricks",
+  "order": 0,
+  "entries": [
+    { "item": "minecraft:stone_bricks",    "count": 64, "price": 8 },
+    { "item": "minecraft:smooth_stone",    "count": 64, "price": 8 },
+    { "item": "minecraft:bricks",          "count": 64, "price": 12 },
+    { "item": "minecraft:deepslate_tiles", "count": 64, "price": 12 },
+    { "item": "minecraft:oak_log",         "count": 64, "price": 10 },
+    { "item": "minecraft:spruce_log",      "count": 64, "price": 10 },
+    { "item": "minecraft:glass",           "count": 64, "price": 10 },
+    { "item": "minecraft:terracotta",      "count": 64, "price": 10 },
+    { "item": "minecraft:white_concrete",  "count": 64, "price": 15 },
+    { "item": "minecraft:quartz_block",    "count": 64, "price": 40 },
+    { "item": "minecraft:prismarine",      "count": 64, "price": 30 },
+    { "item": "minecraft:sea_lantern",     "count": 16, "price": 30 }
+  ]
+}

@@ -39,7 +39,7 @@ public class ShopData extends SavedData {
 
     private void index(Shop s) {
         bySign.put(new Key(s.dimension, s.signPos), s);
-        byChest.put(new Key(s.dimension, s.chestPos), s);
+        if (!s.admin) byChest.put(new Key(s.dimension, s.chestPos), s);
     }
 
     public void add(Shop s) {
@@ -49,7 +49,7 @@ public class ShopData extends SavedData {
 
     public void remove(Shop s) {
         bySign.remove(new Key(s.dimension, s.signPos));
-        byChest.remove(new Key(s.dimension, s.chestPos));
+        if (!s.admin) byChest.remove(new Key(s.dimension, s.chestPos));
         setDirty();
     }
 

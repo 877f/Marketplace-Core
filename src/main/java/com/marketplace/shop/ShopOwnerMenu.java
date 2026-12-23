@@ -145,7 +145,7 @@ public class ShopOwnerMenu extends ServerMenu {
         set(34, Gui.filler());
         set(MODE, shop.buying
                 ? Gui.button(Items.HOPPER, "Mode: BUYING", ChatFormatting.LIGHT_PURPLE,
-                        "Customers sell these items to you.", "Money comes from your balance.", "Click to switch to Selling.")
+                        "Customers sell these items to you.", shop.admin ? "The server pays them." : "Money comes from your balance.", "Click to switch to Selling.")
                 : Gui.button(Items.CHEST, "Mode: SELLING", ChatFormatting.GREEN,
                         "Customers buy these items from the chest.", "Click to switch to Buying."));
 
@@ -153,7 +153,12 @@ public class ShopOwnerMenu extends ServerMenu {
         info.add(Gui.text("Location: " + shop.where(), ChatFormatting.GRAY));
         for (int r = 0; r < Shop.MAX_LISTINGS; r++) {
             Shop.Listing l = shop.listings.get(r);
-            if (!l.isActive() || chest == null) continue;
+            if (!l.isActive()) continue;
+            if (shop.admin) {
+                info.add(Gui.text((r + 1) + ". " + l.template.getHoverName().getString() + ": unlimited", ChatFormatting.WHITE));
+                continue;
+            }
+            if (chest == null) continue;
             String line = shop.buying
                     ? "room for " + ShopTrade.space(chest, l) + " more"
                     : ShopTrade.count(chest, l) + " in stock";
