@@ -1,0 +1,55 @@
+package com.marketplace;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.neoforged.neoforge.server.permission.PermissionAPI;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
+
+/**
+ * Permission nodes ({@code marketplace.<path>}). Works with LuckPerms and other permission mods
+ * through NeoForge's PermissionAPI. Without one, "everyone" nodes default to true and admin nodes
+ * default to OP level 2.
+ */
+public final class Perms {
+    public static final PermissionNode<Boolean> BAL = everyone("command.bal");
+    public static final PermissionNode<Boolean> BAL_OTHERS = everyone("command.bal.others");
+    public static final PermissionNode<Boolean> BALTOP = everyone("command.baltop");
+    public static final PermissionNode<Boolean> PAY = everyone("command.pay");
+    public static final PermissionNode<Boolean> WITHDRAW = everyone("command.withdraw");
+    public static final PermissionNode<Boolean> DEPOSIT = everyone("command.deposit");
+    public static final PermissionNode<Boolean> SELL = everyone("command.sell");
+    public static final PermissionNode<Boolean> SHOP_CREATE = everyone("shop.create");
+    /** /eco give|take|set */
+    public static final PermissionNode<Boolean> ADMIN_ECO = admin("admin.eco");
+    /** Open, break and manage anyone's shop. */
+    public static final PermissionNode<Boolean> ADMIN_SHOPS = admin("admin.shops");
+
+    private Perms() {}
+
+    private static PermissionNode<Boolean> everyone(String path) {
+        return new PermissionNode<>(MarketplaceCore.MODID, path, PermissionTypes.BOOLEAN, (player, uuid, ctx) -> true);
+    }
+
+    private static PermissionNode<Boolean> admin(String path) {
+        return new PermissionNode<>(MarketplaceCore.MODID, path, PermissionTypes.BOOLEAN,
+                (player, uuid, ctx) -> player != null && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
+    }
+
+    public static void gather(PermissionGatherEvent.Nodes event) {
+        event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, ADMIN_ECO, ADMIN_SHOPS);
+    }
+
+    public static boolean has(ServerPlayer player, PermissionNode<Boolean> node) {
+        return PermissionAPI.getPermission(player, node);
+    }
+
+    /** For command {@code requires}: console and command blocks fall back to OP level 2. */
+    public static boolean has(CommandSourceStack source, PermissionNode<Boolean> node) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        return has(player, node);
+    }
+}

@@ -1,0 +1,81 @@
+package com.marketplace;
+
+import com.marketplace.command.EconomyCommands;
+import com.marketplace.economy.Economy;
+import com.marketplace.economy.EconomyData;
+import com.marketplace.item.ModItems;
+import com.marketplace.mob.MobCoinDrops;
+import com.marketplace.sell.SellPrices;
+import com.marketplace.shop.ShopManager;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
+import net.neoforged.neoforge.transfer.EmptyResourceHandler;
+import org.slf4j.Logger;
+
+@Mod(MarketplaceCore.MODID)
+public class MarketplaceCore {
+    public static final String MODID = "marketplace";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public MarketplaceCore(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SYNCED, Config.SPEC);
+        ModItems.register(modBus);
+        com.marketplace.test.MarketplaceGameTests.register(modBus);
+        // Run before NeoForge's own chest provider so our answer wins for shop chests.
+        modBus.addListener(EventPriority.HIGHEST, MarketplaceCore::registerCapabilities);
+
+        IEventBus bus = NeoForge.EVENT_BUS;
+        bus.addListener(EconomyCommands::register);
+        bus.addListener(Perms::gather);
+        bus.addListener(MarketplaceCore::addReloadListeners);
+        bus.addListener(MarketplaceCore::onLogin);
+
+        bus.addListener(ShopManager::onPlace);
+        bus.addListener(ShopManager::onServerTick);
+        bus.addListener(ShopManager::onServerStopped);
+        bus.addListener(ShopManager::onRightClick);
+        bus.addListener(ShopManager::onBreak);
+        bus.addListener(ShopManager::onExplosion);
+        bus.addListener(ShopManager::onMobGrief);
+
+        bus.addListener(MobCoinDrops::onDeath);
+        bus.addListener(MobCoinDrops::onServerStopped);
+    }
+
+    private static void addReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(SellPrices.ID, new SellPrices());
+    }
+
+    private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var server = player.level().getServer();
+        EconomyData data = EconomyData.get(server);
+        data.setName(player.getUUID(), player.getScoreboardName());
+        if (!data.isKnown(player.getUUID())) {
+            Economy.set(server, player.getUUID(), Config.STARTING_BALANCE.get(), "starting_balance");
+        }
+        Economy.deliverPending(player);
+    }
+
+    /** Item pipes from other mods use capabilities: give them an empty inventory for shop chests. */
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        Block[] chests = BuiltInRegistries.BLOCK.stream().filter(b -> b instanceof ChestBlock).toArray(Block[]::new);
+        event.registerBlock(Capabilities.Item.BLOCK,
+                (level, pos, state, be, side) -> ShopManager.isProtectedContainer(level, pos, state) ? EmptyResourceHandler.instance() : null,
+                chests);
+    }
+}

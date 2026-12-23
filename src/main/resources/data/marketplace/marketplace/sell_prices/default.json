@@ -1,0 +1,41 @@
+{
+  "entries": [
+    { "item": "minecraft:raw_copper",       "price": 4,   "count": 64 },
+    { "item": "minecraft:raw_iron",         "price": 8,   "count": 64 },
+    { "item": "minecraft:raw_gold",         "price": 16,  "count": 64 },
+    { "tag":  "minecraft:terracotta",       "price": 3,   "count": 64 },
+    { "tag":  "minecraft:glazed_terracotta","price": 6,   "count": 64 },
+    { "tag":  "minecraft:concrete",         "price": 5,   "count": 64 },
+    { "item": "minecraft:quartz_block",     "price": 12,  "count": 64 },
+    { "item": "minecraft:golden_carrot",    "price": 10,  "count": 64 },
+    { "item": "minecraft:pumpkin_pie",      "price": 6,   "count": 64 },
+    { "item": "minecraft:honey_bottle",     "price": 4,   "count": 16 },
+    { "item": "minecraft:chorus_fruit",     "price": 5,   "count": 64 },
+    { "item": "minecraft:quartz",           "price": 4,   "count": 64 },
+    { "item": "minecraft:glowstone_dust",   "price": 4,   "count": 64 },
+    { "item": "minecraft:magma_cream",      "price": 8,   "count": 64 },
+
+    { "item": "minecraft:diamond",                "price": 5 },
+    { "item": "minecraft:emerald",                "price": 2 },
+    { "item": "minecraft:amethyst_shard",         "price": 1, "count": 8 },
+    { "item": "minecraft:saddle",                 "price": 15 },
+    { "item": "minecraft:name_tag",               "price": 15 },
+    { "item": "minecraft:iron_horse_armor",       "price": 5 },
+    { "item": "minecraft:golden_horse_armor",     "price": 10 },
+    { "item": "minecraft:diamond_horse_armor",    "price": 25 },
+    { "item": "minecraft:enchanted_golden_apple", "price": 50 },
+    { "item": "minecraft:blaze_rod",              "price": 1 },
+    { "item": "minecraft:ghast_tear",             "price": 5 },
+    { "item": "minecraft:wither_skeleton_skull",  "price": 30 },
+    { "item": "minecraft:phantom_membrane",       "price": 1 },
+    { "tag":  "c:music_discs",                    "price": 20 },
+    { "tag":  "minecraft:decorated_pot_sherds",   "price": 8 },
+
+    { "item": "minecraft:ancient_debris",  "price": 100 },
+    { "item": "minecraft:netherite_scrap", "price": 100 },
+    { "item": "minecraft:netherite_ingot", "price": 450 },
+    { "item": "minecraft:nether_star",     "price": 1000 },
+    { "item": "minecraft:dragon_breath",   "price": 25 },
+    { "item": "minecraft:shulker_shell",   "price": 50 }
+  ]
+}
