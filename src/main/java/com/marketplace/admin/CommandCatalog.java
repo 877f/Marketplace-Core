@@ -1,0 +1,133 @@
+package com.marketplace.admin;
+
+import com.mojang.brigadier.tree.CommandNode;
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+/**
+ * The commands the admin panel lists, by category. Each entry is checked against the live command
+ * tree, so a category only shows what the viewer can actually use, and the Plots category only
+ * appears when Marketplace Plots is installed.
+ */
+public final class CommandCatalog {
+    private CommandCatalog() {}
+
+    public enum Kind {
+        /** Runs the command; it opens a menu. */
+        MENU,
+        /** Closes the panel and runs the command; the answer is in chat. */
+        RUN,
+        /** Closes the panel and puts the command in a chat button to fill in the rest. */
+        FILL,
+        /** Nothing to click: how-to text. */
+        INFO
+    }
+
+    /** {@code command}: what is run or filled in (no slash). {@code usage}: shown as the item's name. */
+    public record Entry(Kind kind, String command, String usage, boolean admin, String... description) {}
+
+    public record Category(String name, Item icon, List<Entry> entries) {}
+
+    private static Entry menu(String cmd, String... desc) {
+        return new Entry(Kind.MENU, cmd, "/" + cmd, false, desc);
+    }
+
+    private static Entry run(String cmd, boolean admin, String... desc) {
+        return new Entry(Kind.RUN, cmd, "/" + cmd, admin, desc);
+    }
+
+    private static Entry fill(String cmd, String args, boolean admin, String... desc) {
+        return new Entry(Kind.FILL, cmd + " ", "/" + cmd + " " + args, admin, desc);
+    }
+
+    private static Entry info(String title, String... desc) {
+        return new Entry(Kind.INFO, "", title, false, desc);
+    }
+
+    public static final List<Category> CATEGORIES = List.of(
+            new Category("Economy", Items.GOLD_INGOT, List.of(
+                    run("bal", false, "Your balance"),
+                    fill("bal", "<player>", false, "Someone else's balance"),
+                    run("baltop", false, "The richest players"),
+                    fill("pay", "<player> <amount>", false, "Send money (amounts: 150, 30c, 2s, 1g5s)"),
+                    fill("withdraw", "<amount>", false, "Take money out as coins"),
+                    run("deposit", false, "Put every coin you carry back in your balance"),
+                    fill("eco give", "<player> <amount>", true, "Add money to a balance (works offline)"),
+                    fill("eco take", "<player> <amount>", true, "Remove money from a balance"),
+                    fill("eco set", "<player> <amount>", true, "Set a balance"))),
+            new Category("Shops & selling", Items.CHEST, List.of(
+                    menu("shop", "The server shop: buy by category"),
+                    menu("sell", "Sell items to the server"),
+                    info("Chest shop", "Sneak-place a sign on a chest,", "write [Shop] on line 1,", "then right-click the sign."),
+                    info("Admin shop", "Write [AdminShop] on any sign", "for an infinite-stock shop.", "(Admins only)"),
+                    info("Coin Acceptor", "Place it, sneak + right-click with", "an empty hand to set the price.", "Paying it gives a redstone pulse."))),
+            new Category("Auction & mail", Items.BELL, List.of(
+                    menu("ah", "Browse the auction house"),
+                    fill("ah sell", "<price>", false, "List the item in your hand"),
+                    menu("mail", "Collect items waiting for you"))),
+            new Category("Trades & homes", Items.COMPASS, List.of(
+                    fill("trade", "<player>", false, "Ask someone to trade"),
+                    run("trade accept", false, "Accept a trade request"),
+                    run("trade deny", false, "Decline a trade request"),
+                    run("homes", false, "List your homes (click one to go)"),
+                    fill("sethome", "[name]", false, "Set a home where you stand"),
+                    fill("home", "[name]", false, "Teleport home"),
+                    fill("delhome", "<name>", false, "Delete a home"))),
+            new Category("Funds", Items.BEACON, List.of(
+                    menu("fund", "Chip in to a server fund"),
+                    run("fund list", false, "Every open fund and its progress"),
+                    fill("fund info", "<name>", false, "One fund, its top givers and rewards"),
+                    fill("fund give", "<name> <amount>", false, "Chip in from chat"),
+                    fill("fund create", "<name> <goal> [description]", true, "Open a new fund"),
+                    fill("fund reward", "<name> add <command>", true, "Save a reward command", "(or: <name> remove <n>, <name> list)"),
+                    fill("fund run", "<name>", true, "Run a met fund's rewards, as you, here"),
+                    fill("fund setgoal", "<name> <goal>", true, "Change a fund's goal"),
+                    fill("fund cancel", "<name>", true, "Close a fund and refund everyone"))),
+            new Category("Plots", Items.GRASS_BLOCK, List.of(
+                    run("plot", false, "Plot help"),
+                    run("plot forsale", false, "Plots you can buy"),
+                    run("plot list", false, "Your plots"),
+                    run("plot info", false, "The plot you're standing in"),
+                    fill("plot buy", "[id]", false, "Buy a plot"),
+                    run("plot sell", false, "Sell your plot back to the server"),
+                    fill("plot trust", "<player>", false, "Let someone build in your plot"),
+                    fill("plot untrust", "<name>", false, "Remove a trusted builder"),
+                    run("plot trusted", false, "Who can build in your plot"),
+                    run("plot border", false, "Show or hide your plot border"),
+                    run("market wand", true, "Get the selection wand"),
+                    run("market list", true, "Every market"),
+                    run("market bypass", true, "Toggle building anywhere in markets"),
+                    fill("market create", "<name>", true, "Make a market from your selection"),
+                    fill("market delete", "<name>", true, "Delete a market"),
+                    fill("plot create", "<price>", true, "Make a plot from your selection"),
+                    fill("plot delete", "<id>", true, "Delete a plot"),
+                    fill("plot setprice", "<id> <price>", true, "Change a plot's price"),
+                    fill("plot snapshot", "<id>", true, "Retake a plot's reset snapshot"))));
+
+    /**
+     * Whether the viewer can use the entry: every literal word of its command must exist in the
+     * command tree and pass that node's permission check. INFO entries are always shown.
+     */
+    public static boolean available(MinecraftServer server, CommandSourceStack source, Entry e) {
+        if (e.kind() == Kind.INFO) return true;
+        CommandNode<CommandSourceStack> node = server.getCommands().getDispatcher().getRoot();
+        for (String word : e.command().trim().split(" ")) {
+            CommandNode<CommandSourceStack> child = node.getChild(word);
+            if (child == null || !child.canUse(source)) return false;
+            node = child;
+        }
+        return true;
+    }
+
+    public static List<Entry> visible(MinecraftServer server, CommandSourceStack source, Category c) {
+        return c.entries().stream().filter(e -> available(server, source, e)).toList();
+    }
+
+    /** A category is shown if anything in it, other than how-to text, can be used. */
+    public static boolean shown(MinecraftServer server, CommandSourceStack source, Category c) {
+        return c.entries().stream().anyMatch(e -> e.kind() != Kind.INFO && available(server, source, e));
+    }
+}

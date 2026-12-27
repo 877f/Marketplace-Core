@@ -27,6 +27,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 | Homes | `/sethome [name]` · `/home [name]` · `/delhome <name>` · `/homes` |
 | Server funds | `/fund` opens the menu: pick a fund, add up an amount, **Confirm** · `/fund give <name> <amount>` · `/fund list` · `/fund info <name>` |
 | Coin Acceptor | place it, sneak + right-click (empty hand) to set the price; anyone who pays gets a redstone pulse |
+| Admin panel | `/mpadmin`: open any menu, browse every command by category, see server stats, run your quick actions (below) |
 | Admin | `/eco give\|take\|set <player> <amount>` · write `[AdminShop]` on any sign for an infinite-stock shop |
 
 **Server funds (admins):**
@@ -37,6 +38,14 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 5. `/fund setgoal <name> <goal>` changes the goal (not below what's raised). `/fund cancel <name>` asks for confirmation, then closes the fund and refunds every contributor exactly what they gave, offline players included.
 
 A fund with no reward commands still works: running it just announces the reward and closes the fund, for rewards you build yourself.
+
+**Admin panel (`/mpadmin`):**
+- **Open a menu:** shop, sell, auction house, mail and funds, opened just as if you'd typed the command. When a fund has met its goal, a beacon button takes you to it.
+- **Command reference:** a page per category (Economy, Shops & selling, Auction & mail, Trades & homes, Funds, and Plots when Marketplace Plots is installed). Each page only shows commands you can actually use, with admin ones in red. Click one to open its menu, run it (the answer is in chat), or for commands that need more input, close the panel and get a chat button that types the command for you to finish.
+- **Server stats:** players with a balance, money in balances, chest shops, auction listings, open funds, players online.
+- **Quick actions:** your own one-click commands. Save one with `/mpadmin action add <name> <command>`, e.g. `/mpadmin action add daybreak time set day`. Each command is checked when you add it. In the panel, click once to arm an action and again to run it; it runs as you, where you stand. `/mpadmin action list|remove <name>|run <name>` work from chat too.
+
+Everything in the panel runs with your own permissions, so it can't do anything you couldn't type.
 
 **Shop setup screen:** click a listing's first slot while holding an item, or shift-click one from your inventory. Use the red/green panes to change quantity and price (left = small, right = medium, shift = large step). The chest/hopper button switches the whole shop between **Selling** and **Buying**. Sneak + right-click your own sign to see what customers see.
 
@@ -53,7 +62,7 @@ A fund with no reward commands still works: running it just announces the reward
   ```
   Prices are in copper per bundle of `count` items. `price: 0` removes an item. Run `/reload` to apply changes.
 - **Server shop catalog:** `data/marketplace/marketplace/server_shop/*.json`, one file per category (`name`, `icon`, `order`, `entries` with `item`/`count`/`price`).
-- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund` (OP 2 by default).
+- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund`, `marketplace.admin.panel` (OP 2 by default).
 - **Transaction log:** `logs/marketplace-transactions.log`.
 
 ## For other mods
@@ -85,6 +94,7 @@ auction/   AuctionData, AuctionHouse (fees, expiry), AuctionMenu, MailMenu
 trade/     TradeManager (requests), TradeSession, TradeMenu
 home/      HomeData, HomeCommands
 fund/      Fund, FundData, Funds (contribute, run reward, cancel), FundCommands, FundMenu
+admin/     AdminPanelMenu (/mpadmin), CommandCatalog (the reference pages), AdminActions + AdminCommands (quick actions)
 block/     Coin Acceptor block, block entity and settings menu
 gui/       ServerMenu: server-only chest menus, so no client code is needed
 mob/       MobCoinDrops with per-chunk anti-farm

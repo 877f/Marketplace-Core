@@ -53,7 +53,8 @@ final class FeatureGameTests {
             "trade_window", FeatureGameTests::tradeWindow,
             "homes", FeatureGameTests::homes,
             "coin_acceptor", FeatureGameTests::coinAcceptor,
-            "funds", FeatureGameTests::funds);
+            "funds", FeatureGameTests::funds,
+            "admin_panel", FeatureGameTests::adminPanel);
 
     static {
         TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> fn));
@@ -328,6 +329,72 @@ final class FeatureGameTests {
         com.marketplace.fund.Fund loaded = com.marketplace.fund.Fund.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
         h.assertTrue(loaded.name.equals("Saved") && loaded.goal == 300 && loaded.raised() == 120 && loaded.given(a.getUUID()) == 120
                 && loaded.rewards.equals(List.of("say done")) && loaded.description.equals("desc"), "fund round-trips through NBT");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ admin panel
+
+    private static String name(AbstractContainerMenu menu, int slot) {
+        return menu.getSlot(slot).getItem().getHoverName().getString();
+    }
+
+    private static void adminPanel(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        var console = server.createCommandSourceStack();
+        var cmds = server.getCommands();
+        ServerPlayer admin = player(h, 0);
+        ServerPlayer pleb = player(h, 0);
+        server.getPlayerList().op(admin.nameAndId(), java.util.Optional.of(net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER),
+                java.util.Optional.empty());
+        try {
+            cmds.performPrefixedCommand(pleb.createCommandSourceStack(), "mpadmin");
+            h.assertTrue(!(pleb.containerMenu instanceof com.marketplace.admin.AdminPanelMenu), "non-admins can't open the panel");
+
+            cmds.performPrefixedCommand(admin.createCommandSourceStack(), "mpadmin");
+            h.assertTrue(admin.containerMenu instanceof com.marketplace.admin.AdminPanelMenu, "admin panel opened");
+            AbstractContainerMenu menu = admin.containerMenu;
+            h.assertTrue(name(menu, 10).equals("Server shop") && name(menu, 28).equals("Economy"), "main page layout, got "
+                    + name(menu, 10) + " / " + name(menu, 28));
+            boolean plots = server.getCommands().getDispatcher().getRoot().getChild("plot") != null;
+            h.assertTrue(name(menu, 32).equals("Funds") && name(menu, 33).equals("Plots") == plots,
+                    "Plots category only when Marketplace Plots is installed (installed: " + plots + ")");
+
+            click(menu, 28, admin);
+            boolean ecoGive = false;
+            for (int i = 0; i < 45; i++) if (name(menu, i).startsWith("/eco give")) ecoGive = true;
+            h.assertTrue(ecoGive, "admins see /eco give in the Economy page");
+            var plebEconomy = com.marketplace.admin.CommandCatalog.visible(server, pleb.createCommandSourceStack(),
+                    com.marketplace.admin.CommandCatalog.CATEGORIES.get(0));
+            h.assertTrue(plebEconomy.stream().noneMatch(e -> e.command().startsWith("eco")) && !plebEconomy.isEmpty(),
+                    "players only see commands they can use");
+            click(menu, 45, admin);
+            h.assertTrue(name(menu, 28).equals("Economy"), "back to the main page");
+            click(menu, 10, admin);
+            h.assertTrue(admin.containerMenu instanceof com.marketplace.shop.ServerShopMenu, "panel button opened the server shop");
+
+            BlockPos target = h.absolutePos(new BlockPos(1, 1, 1));
+            cmds.performPrefixedCommand(console, "mpadmin action add gold /setblock " + target.getX() + " " + target.getY() + " "
+                    + target.getZ() + " minecraft:gold_block");
+            cmds.performPrefixedCommand(console, "mpadmin action add bad notarealcommand");
+            var saved = com.marketplace.admin.AdminActions.get(server);
+            h.assertTrue(saved.get("gold") != null && saved.get("bad") == null, "only valid commands are saved");
+
+            com.marketplace.admin.AdminPanelMenu.open(admin);
+            menu = admin.containerMenu;
+            click(menu, 40, admin);
+            h.assertTrue(name(menu, 0).equals("gold"), "quick action listed, got " + name(menu, 0));
+            click(menu, 0, admin);
+            h.assertTrue(!h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK) && name(menu, 0).startsWith("Click again"),
+                    "first click only arms it");
+            click(menu, 0, admin);
+            h.assertTrue(h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK), "second click ran it");
+            h.assertTrue(!(admin.containerMenu instanceof com.marketplace.admin.AdminPanelMenu), "panel closes so the result shows in chat");
+
+            cmds.performPrefixedCommand(console, "mpadmin action remove gold");
+            h.assertTrue(saved.get("gold") == null, "removed");
+        } finally {
+            server.getPlayerList().deop(admin.nameAndId());
+        }
         h.succeed();
     }
 

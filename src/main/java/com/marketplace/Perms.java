@@ -36,6 +36,8 @@ public final class Perms {
     public static final PermissionNode<Boolean> ADMIN_SHOPS = admin("admin.shops");
     /** /fund create|setgoal|reward|run|cancel. Reward commands still run with the admin's own permissions. */
     public static final PermissionNode<Boolean> ADMIN_FUND = admin("admin.fund");
+    /** /mpadmin: the admin panel and its quick actions. Everything in it runs with the admin's own permissions. */
+    public static final PermissionNode<Boolean> ADMIN_PANEL = admin("admin.panel");
 
     private Perms() {}
 
@@ -50,7 +52,7 @@ public final class Perms {
 
     public static void gather(PermissionGatherEvent.Nodes event) {
         event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, SERVER_SHOP, AUCTION, MAIL,
-                TRADE, HOME, ACCEPTOR_PLACE, FUND, ADMIN_ECO, ADMIN_SHOPS, ADMIN_FUND);
+                TRADE, HOME, ACCEPTOR_PLACE, FUND, ADMIN_ECO, ADMIN_SHOPS, ADMIN_FUND, ADMIN_PANEL);
     }
 
     public static boolean has(ServerPlayer player, PermissionNode<Boolean> node) {

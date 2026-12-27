@@ -176,6 +176,12 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 - Cancelling refunds every contributor exactly what they gave, to their balance (works offline, with a message on next login).
 - The goal being met is always announced; individual contributions are announced unless `funds.announceContributions` is false. Saved in `world/data/marketplace/funds.dat`.
 
+## 14. Admin panel (v0.4)
+
+- `/mpadmin` (`marketplace.admin.panel`, OP 2 by default) opens a server-side chest menu, so no client code is needed. It has menu shortcuts (shop, sell, auction house, mail, funds, and ready funds when there are any), a command reference by category, server stats, and quick actions.
+- The command reference is checked against the live command tree: a viewer only sees commands they can use, and the Plots category only appears with Marketplace Plots installed. Entries either open a menu, run and close the panel (the answer is in chat), or close the panel and send a chat button that types the command to finish.
+- Quick actions are named commands (`/mpadmin action add|remove|list|run`), parse-checked when added and saved in `world/data/marketplace/admin_actions.dat`. In the panel they need two clicks. Everything runs as the admin who clicks, with their permissions, at their position.
+
 ## Later
 - Plot/marketplace-area mod (`marketplace.md`, repo `minecraft-marketplace`), which will use this API
 - Auction: cancel own listing, search/sort
