@@ -35,7 +35,6 @@ import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
@@ -145,8 +144,8 @@ public final class MarketplaceGameTests {
 
     private static void writeSign(ServerLevel level, BlockPos pos, String firstLine) {
         SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(pos);
-        List<Component> lines = List.of(Component.literal(firstLine), Component.empty(), Component.empty(), Component.empty());
-        sign.setText(new SignText(lines, lines, DyeColor.BLACK, false), SignTextSlot.FRONT);
+        Component[] lines = {Component.literal(firstLine), Component.empty(), Component.empty(), Component.empty()};
+        sign.setText(new SignText(lines, lines, DyeColor.BLACK, false), true);
     }
 
     private static void shopSignCreatesShop(GameTestHelper h) {
@@ -164,7 +163,7 @@ public final class MarketplaceGameTests {
             h.assertTrue(s.owner.equals(owner.getUUID()) && s.chestPos.equals(p[0]), "owner and chest recorded");
             SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(p[1]);
             h.assertTrue(sign.isWaxed(), "sign waxed so it can't be edited");
-            h.assertTrue(sign.getText(SignTextSlot.FRONT).getMessages(false).get(2).getString().equals("Selling"), "sign shows mode");
+            h.assertTrue(sign.getText(true).getMessages(false)[2].getString().equals("Selling"), "sign shows mode");
         });
     }
 

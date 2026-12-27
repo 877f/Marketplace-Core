@@ -60,7 +60,7 @@ public final class Coins {
 
     public static void giveOrDrop(Player player, ItemStack stack) {
         // Fills existing stacks, then empty slots, and drops whatever is left at the player's feet.
-        player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(stack, true);
     }
 
     /** Removes every loose coin from the main inventory and returns their total value. */

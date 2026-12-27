@@ -32,7 +32,9 @@ public class MarketplaceCore {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public MarketplaceCore(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SYNCED, Config.SPEC);
+        // 26.2 (FML 11) has no SYNCED type. COMMON with the 26.3 file name keeps config/marketplace-synced.toml
+        // where it is; nothing reads the config on the client, so it does not need syncing.
+        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC, MODID + "-synced.toml");
         ModItems.register(modBus);
         com.marketplace.block.ModBlocks.register(modBus);
         com.marketplace.test.MarketplaceGameTests.register(modBus);

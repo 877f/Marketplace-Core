@@ -116,10 +116,10 @@ final class FeatureGameTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
                 net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, sign2), Blocks.CHEST.defaultBlockState(), customer));
         var sbe = (net.minecraft.world.level.block.entity.SignBlockEntity) level.getBlockEntity(sign2);
-        List<net.minecraft.network.chat.Component> lines = List.of(net.minecraft.network.chat.Component.literal("[AdminShop]"),
-                net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty());
+        net.minecraft.network.chat.Component[] lines = {net.minecraft.network.chat.Component.literal("[AdminShop]"),
+                net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty()};
         sbe.setText(new net.minecraft.world.level.block.entity.SignText(lines, lines, net.minecraft.world.item.DyeColor.BLACK, false),
-                net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+                true);
         h.runAfterDelay(25, () -> {
             h.assertTrue(ShopManager.shopForSign(level, sign2) == null, "non-admins can't create admin shops");
             h.succeed();

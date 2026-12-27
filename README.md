@@ -1,6 +1,6 @@
 # Marketplace Core
 
-A coin economy for NeoForge **26.3** (Java 25): balances, physical coins, sign chest shops, a sell-to-server market, a server shop, an auction house, secure trades, homes and a redstone Coin Acceptor. Other Marketplace mods build on its API. The full design is in [`SPEC.md`](SPEC.md).
+A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch): balances, physical coins, sign chest shops, a sell-to-server market, a server shop, an auction house, secure trades, homes and a redstone Coin Acceptor. Other Marketplace mods build on its API. The full design is in [`SPEC.md`](SPEC.md).
 
 ## Build and run
 
@@ -32,7 +32,7 @@ A coin economy for NeoForge **26.3** (Java 25): balances, physical coins, sign c
 
 ## Configuring
 
-- **Server config:** `config/marketplace-synced.toml` (put a copy in a world's `syncedconfig/` folder to override it per world). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), mob drops and anti-farm, and sell-price floor and recovery.
+- **Server config:** `config/marketplace-synced.toml` (on 26.2 there is no per-world override folder). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), mob drops and anti-farm, and sell-price floor and recovery.
 - **Sell prices:** `data/marketplace/marketplace/sell_prices/default.json`. Override it from any datapack or KubeJS by adding a file with the same path, or a new file in that folder:
   ```json
   { "entries": [

@@ -27,7 +27,6 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
@@ -169,8 +168,7 @@ public final class ShopManager {
                 Component.literal(s.buying ? "Buying" : "Selling").withStyle(s.buying ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GREEN),
                 Component.literal("Right-click").withStyle(ChatFormatting.DARK_GRAY)
         };
-        List<Component> list = List.of(lines);
-        sign.setText(new SignText(list, list, DyeColor.BLACK, false), SignTextSlot.FRONT);
+        sign.setText(new SignText(lines, lines, DyeColor.BLACK, false), true);
         sign.setWaxed(true);
         sign.setChanged();
         BlockState st = level.getBlockState(s.signPos);
@@ -236,7 +234,7 @@ public final class ShopManager {
                 it.remove();
                 continue;
             }
-            String first = sign.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().trim();
+            String first = sign.getText(true).getMessages(false)[0].getString().trim();
             boolean admin = first.equalsIgnoreCase(adminTrigger);
             if (!admin && !first.equalsIgnoreCase(trigger)) continue;
             it.remove();

@@ -1,6 +1,6 @@
 # Marketplace Core — Design Spec
 
-Mod ID: `marketplace` · Loader: NeoForge 26.3.0.119 · Minecraft: 26.3 (Java 25) · Focus: dedicated servers (works in single-player)
+Mod ID: `marketplace` · Loader: NeoForge 26.2.0.95 · Minecraft: 26.2 (Java 25) · Focus: dedicated servers (works in single-player)
 
 Status: v0.2.0 implemented. See `README.md` for how to build, test and use it.
 
@@ -132,7 +132,7 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 
 ## 7. Config & Data
 
-- Server config (`config/marketplace-synced.toml`; a copy in a world's `syncedconfig/` folder overrides it): starting balance, shop trigger text, max quantity per trade, mob drop chances, anti-farm rates, sell-price floor/drop/recovery, baltop hide-admins.
+- Server config (`config/marketplace-synced.toml`; no per-world override on 26.2): starting balance, shop trigger text, max quantity per trade, mob drop chances, anti-farm rates, sell-price floor/drop/recovery, baltop hide-admins.
 - Sell prices are loaded from datapack JSON (`{"item": ...}` or `{"tag": ...}`, price in copper, optional `count`; a later datapack can override an entry or remove it with `"price": 0`). Vanilla `/reload` reloads them.
 - KubeJS: the JSON datapack works out of the box. Script events come later.
 
