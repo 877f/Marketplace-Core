@@ -28,10 +28,14 @@ public final class Perms {
     public static final PermissionNode<Boolean> TRADE = everyone("command.trade");
     public static final PermissionNode<Boolean> HOME = everyone("command.home");
     public static final PermissionNode<Boolean> ACCEPTOR_PLACE = everyone("acceptor.place");
+    /** /fund, /fund list|info|give */
+    public static final PermissionNode<Boolean> FUND = everyone("command.fund");
     /** /eco give|take|set */
     public static final PermissionNode<Boolean> ADMIN_ECO = admin("admin.eco");
     /** Open, break and manage anyone's shop. */
     public static final PermissionNode<Boolean> ADMIN_SHOPS = admin("admin.shops");
+    /** /fund create|setgoal|reward|run|cancel. Reward commands still run with the admin's own permissions. */
+    public static final PermissionNode<Boolean> ADMIN_FUND = admin("admin.fund");
 
     private Perms() {}
 
@@ -46,7 +50,7 @@ public final class Perms {
 
     public static void gather(PermissionGatherEvent.Nodes event) {
         event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, SERVER_SHOP, AUCTION, MAIL,
-                TRADE, HOME, ACCEPTOR_PLACE, ADMIN_ECO, ADMIN_SHOPS);
+                TRADE, HOME, ACCEPTOR_PLACE, FUND, ADMIN_ECO, ADMIN_SHOPS, ADMIN_FUND);
     }
 
     public static boolean has(ServerPlayer player, PermissionNode<Boolean> node) {

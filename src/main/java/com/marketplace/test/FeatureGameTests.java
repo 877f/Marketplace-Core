@@ -52,7 +52,8 @@ final class FeatureGameTests {
             "auction_and_mail", FeatureGameTests::auctionAndMail,
             "trade_window", FeatureGameTests::tradeWindow,
             "homes", FeatureGameTests::homes,
-            "coin_acceptor", FeatureGameTests::coinAcceptor);
+            "coin_acceptor", FeatureGameTests::coinAcceptor,
+            "funds", FeatureGameTests::funds);
 
     static {
         TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> fn));
@@ -254,6 +255,79 @@ final class FeatureGameTests {
         h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 3, "limited to 3 homes");
         server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "delhome b");
         h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 2, "delhome works");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ funds
+
+    private static void funds(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        var console = server.createCommandSourceStack();
+        var cmds = server.getCommands();
+        ServerPlayer a = player(h, 70);
+        ServerPlayer b = player(h, 500);
+        BlockPos target = h.absolutePos(new BlockPos(1, 1, 1));
+
+        cmds.performPrefixedCommand(console, "fund create Fountain 1g A fountain at spawn");
+        com.marketplace.fund.Fund f = com.marketplace.fund.FundData.get(server).get("fountain");
+        h.assertTrue(f != null && f.goal == 100 && f.description.equals("A fountain at spawn"), "fund created");
+        cmds.performPrefixedCommand(console, "fund create fountain 5g");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).all().size() == 1, "names are unique, ignoring case");
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund create Sneaky 1g");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Sneaky") == null, "players can't create funds");
+
+        cmds.performPrefixedCommand(console, "fund reward Fountain add /setblock " + target.getX() + " " + target.getY() + " "
+                + target.getZ() + " minecraft:gold_block");
+        cmds.performPrefixedCommand(console, "fund reward Fountain add notarealcommand 1 2 3");
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund reward Fountain add say hi");
+        h.assertTrue(f.rewards.size() == 1 && f.rewards.get(0).startsWith("setblock "), "only valid admin commands are saved, got " + f.rewards);
+
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund give Fountain 50");
+        h.assertTrue(Economy.balance(server, a.getUUID()) == 20 && f.raised() == 50, "a chipped in 50c");
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund give Fountain 50");
+        h.assertTrue(Economy.balance(server, a.getUUID()) == 20 && f.raised() == 50, "can't give more than your balance");
+
+        // b uses the menu: pick the fund, +1g is capped to the 50c still needed, nothing is taken until Confirm.
+        com.marketplace.fund.FundMenu.open(b);
+        AbstractContainerMenu menu = b.containerMenu;
+        h.assertTrue(menu instanceof com.marketplace.fund.FundMenu, "fund menu opened");
+        click(menu, 0, b);
+        click(menu, 21, b);
+        h.assertTrue(Economy.balance(server, b.getUUID()) == 500, "amount buttons don't take money");
+        click(menu, 31, b);
+        h.assertTrue(Economy.balance(server, b.getUUID()) == 450 && f.raised() == 100 && f.isMet(),
+                "confirm took only what was needed, balance " + Economy.balance(server, b.getUUID()));
+        cmds.performPrefixedCommand(b.createCommandSourceStack(), "fund give Fountain 10");
+        h.assertTrue(Economy.balance(server, b.getUUID()) == 450 && f.raised() == 100, "a met fund takes no more");
+
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund run Fountain");
+        h.assertTrue(!h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK) && com.marketplace.fund.FundData.get(server).get("Fountain") != null,
+                "players can't run the reward");
+        cmds.performPrefixedCommand(console, "fund run Fountain");
+        h.assertTrue(h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK), "reward command placed the block");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Fountain") == null, "fund closed after the reward");
+
+        // Cancelling refunds exactly what each player put in.
+        cmds.performPrefixedCommand(console, "fund create Bridge 5g");
+        cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund give Bridge 10");
+        cmds.performPrefixedCommand(b.createCommandSourceStack(), "fund give Bridge 1g");
+        h.assertTrue(Economy.balance(server, a.getUUID()) == 10 && Economy.balance(server, b.getUUID()) == 350, "both chipped in");
+        cmds.performPrefixedCommand(console, "fund run Bridge");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") != null, "can't run before the goal is met");
+        cmds.performPrefixedCommand(console, "fund cancel Bridge");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") != null, "cancel asks for confirmation first");
+        cmds.performPrefixedCommand(console, "fund cancel Bridge confirm");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") == null, "cancelled");
+        h.assertTrue(Economy.balance(server, a.getUUID()) == 20 && Economy.balance(server, b.getUUID()) == 450, "everyone refunded");
+
+        // What is saved loads back the same.
+        com.marketplace.fund.Fund saved = new com.marketplace.fund.Fund("Saved", "desc", 300);
+        saved.contributions.put(a.getUUID(), new com.marketplace.fund.Fund.Contribution(a.getUUID(), "A", 120));
+        saved.rewards.add("say done");
+        var tag = com.marketplace.fund.Fund.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+        com.marketplace.fund.Fund loaded = com.marketplace.fund.Fund.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+        h.assertTrue(loaded.name.equals("Saved") && loaded.goal == 300 && loaded.raised() == 120 && loaded.given(a.getUUID()) == 120
+                && loaded.rewards.equals(List.of("say done")) && loaded.description.equals("desc"), "fund round-trips through NBT");
         h.succeed();
     }
 

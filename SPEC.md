@@ -169,6 +169,13 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 - The owner opens the settings with sneak + right-click and an empty hand: price, pulse length (0.1s–60s), and total earned.
 - Only the owner or an admin can break it. It is very blast-resistant. Placing one needs `marketplace.acceptor.place`.
 
+## 13. Server funds (v0.3)
+
+- Players chip in toward a goal for a reward for the whole server. Several funds can be open at once. `/fund` opens a menu: amount buttons add up a pending amount, and nothing is taken until **Confirm**. `/fund give <name> <amount>` does the same from chat. A contribution is capped at what the fund still needs, and a fund that has met its goal takes no more.
+- Admins (`marketplace.admin.fund`) create funds, save reward commands, and run them. Commands are parse-checked when added. They run only when an admin triggers them after the goal is met, as that admin (their permissions, their position), then the fund closes. The console runs them with full permission at world spawn.
+- Cancelling refunds every contributor exactly what they gave, to their balance (works offline, with a message on next login).
+- The goal being met is always announced; individual contributions are announced unless `funds.announceContributions` is false. Saved in `world/data/marketplace/funds.dat`.
+
 ## Later
 - Plot/marketplace-area mod (`marketplace.md`, repo `minecraft-marketplace`), which will use this API
 - Auction: cancel own listing, search/sort

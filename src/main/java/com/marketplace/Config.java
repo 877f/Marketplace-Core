@@ -135,6 +135,14 @@ public final class Config {
             .defineInRange("antiFarmRecoveryPerMinute", 0.02, 0.0, 1.0);
 
     static {
+        B.pop().push("funds");
+    }
+
+    public static final ModConfigSpec.BooleanValue FUND_ANNOUNCE_CONTRIBUTIONS = B
+            .comment("Tell everyone online when someone chips in to a /fund (the goal being met is always announced).")
+            .define("announceContributions", true);
+
+    static {
         B.pop();
     }
 

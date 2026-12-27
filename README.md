@@ -25,14 +25,24 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 | Auction house | `/ah` to browse · `/ah sell <price>` lists the item in your hand · `/mail` collects expired items |
 | Trade | `/trade <player>` → they click **[Accept]** → add items/money → both click Ready |
 | Homes | `/sethome [name]` · `/home [name]` · `/delhome <name>` · `/homes` |
+| Server funds | `/fund` opens the menu: pick a fund, add up an amount, **Confirm** · `/fund give <name> <amount>` · `/fund list` · `/fund info <name>` |
 | Coin Acceptor | place it, sneak + right-click (empty hand) to set the price; anyone who pays gets a redstone pulse |
 | Admin | `/eco give\|take\|set <player> <amount>` · write `[AdminShop]` on any sign for an infinite-stock shop |
+
+**Server funds (admins):**
+1. `/fund create <name> <goal> [description]` opens a fund and tells everyone.
+2. `/fund reward <name> add <command>` saves a command for the reward, e.g. `/fund reward Fountain add fill 10 64 10 14 64 14 minecraft:water`. Each command is checked when you add it, so a typo is refused straight away. `/fund reward <name>` lists them, with **[x]** to remove one (`/fund reward <name> remove <n>`).
+3. When the goal is met everyone is told, and online admins get a **[Run reward]** button (admins who log in later get it too). Nothing runs until you click it, run `/fund run <name>`, or press **Run reward** in the fund's menu.
+4. The commands run in order **as you, where you are standing**: they use your own permissions, and `~ ~ ~` means your position. From the console they run with full permission at world spawn, so use absolute coordinates. Each command reports done or FAILED; a failed one can be run by hand. The fund then closes.
+5. `/fund setgoal <name> <goal>` changes the goal (not below what's raised). `/fund cancel <name>` asks for confirmation, then closes the fund and refunds every contributor exactly what they gave, offline players included.
+
+A fund with no reward commands still works: running it just announces the reward and closes the fund, for rewards you build yourself.
 
 **Shop setup screen:** click a listing's first slot while holding an item, or shift-click one from your inventory. Use the red/green panes to change quantity and price (left = small, right = medium, shift = large step). The chest/hopper button switches the whole shop between **Selling** and **Buying**. Sneak + right-click your own sign to see what customers see.
 
 ## Configuring
 
-- **Server config:** `config/marketplace-synced.toml` (on 26.2 there is no per-world override folder). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), mob drops and anti-farm, and sell-price floor and recovery.
+- **Server config:** `config/marketplace-synced.toml` (on 26.2 there is no per-world override folder). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), whether `/fund` contributions are announced, mob drops and anti-farm, and sell-price floor and recovery.
 - **Sell prices:** `data/marketplace/marketplace/sell_prices/default.json`. Override it from any datapack or KubeJS by adding a file with the same path, or a new file in that folder:
   ```json
   { "entries": [
@@ -43,7 +53,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
   ```
   Prices are in copper per bundle of `count` items. `price: 0` removes an item. Run `/reload` to apply changes.
 - **Server shop catalog:** `data/marketplace/marketplace/server_shop/*.json`, one file per category (`name`, `icon`, `order`, `entries` with `item`/`count`/`price`).
-- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops` (OP 2 by default).
+- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund` (OP 2 by default).
 - **Transaction log:** `logs/marketplace-transactions.log`.
 
 ## For other mods
@@ -74,6 +84,7 @@ shop/      Shop, ShopData, ShopManager (signs + protection), ShopTrade, owner/cu
 auction/   AuctionData, AuctionHouse (fees, expiry), AuctionMenu, MailMenu
 trade/     TradeManager (requests), TradeSession, TradeMenu
 home/      HomeData, HomeCommands
+fund/      Fund, FundData, Funds (contribute, run reward, cancel), FundCommands, FundMenu
 block/     Coin Acceptor block, block entity and settings menu
 gui/       ServerMenu: server-only chest menus, so no client code is needed
 mob/       MobCoinDrops with per-chunk anti-farm
