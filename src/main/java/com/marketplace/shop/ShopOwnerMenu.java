@@ -1,6 +1,7 @@
 package com.marketplace.shop;
 
 import com.marketplace.Config;
+import com.marketplace.api.SaleCheckEvent;
 import com.marketplace.economy.Money;
 import com.marketplace.gui.Gui;
 import com.marketplace.gui.ServerMenu;
@@ -63,7 +64,7 @@ public class ShopOwnerMenu extends ServerMenu {
             switch (col) {
                 case 0 -> {
                     ItemStack carried = getCarried();
-                    if (!carried.isEmpty()) l.template = carried.copyWithCount(1);
+                    if (!carried.isEmpty() && maySell(carried)) l.template = carried.copyWithCount(1);
                 }
                 case 2 -> l.quantity = Math.max(1, l.quantity - step(button, input, 1, 8, 16));
                 case 4 -> l.quantity = Math.min(maxQty, l.quantity + step(button, input, 1, 8, 16));
@@ -85,12 +86,18 @@ public class ShopOwnerMenu extends ServerMenu {
         refresh();
     }
 
+    private boolean maySell(ItemStack stack) {
+        String refusal = SaleCheckEvent.check(player, stack, SaleCheckEvent.Venue.CHEST_SHOP);
+        if (refusal != null) player.sendSystemMessage(Component.literal(refusal).withStyle(ChatFormatting.RED));
+        return refusal == null;
+    }
+
     /** Shift-clicking an item in your inventory sets it as the first empty listing. */
     @Override
     public ItemStack quickMoveStack(Player p, int index) {
         if (index < guiSize) return ItemStack.EMPTY;
         ItemStack stack = slots.get(index).getItem();
-        if (stack.isEmpty()) return ItemStack.EMPTY;
+        if (stack.isEmpty() || !maySell(stack)) return ItemStack.EMPTY;
         for (Shop.Listing l : shop.listings) {
             if (l.template.isEmpty()) {
                 l.template = stack.copyWithCount(1);

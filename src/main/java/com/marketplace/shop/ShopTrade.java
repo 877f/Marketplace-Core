@@ -1,5 +1,6 @@
 package com.marketplace.shop;
 
+import com.marketplace.api.SaleCheckEvent;
 import com.marketplace.economy.Economy;
 import com.marketplace.economy.Money;
 import com.marketplace.item.Coins;
@@ -121,6 +122,8 @@ public final class ShopTrade {
     public static Result buy(ServerPlayer customer, ServerLevel level, Shop s, Shop.Listing l) {
         MinecraftServer server = level.getServer();
         if (!l.isActive()) return new Result(false, "Nothing is listed there.");
+        String refusal = SaleCheckEvent.check(customer, l.template, SaleCheckEvent.Venue.CHEST_SHOP);
+        if (refusal != null) return new Result(false, refusal);
         if (s.admin) return adminTrade(customer, server, s, l);
         if (customer.getUUID().equals(s.owner)) return new Result(false, "You can't trade with your own shop.");
         Container c = ShopManager.container(level, s);
@@ -147,6 +150,8 @@ public final class ShopTrade {
     public static Result sell(ServerPlayer customer, ServerLevel level, Shop s, Shop.Listing l) {
         MinecraftServer server = level.getServer();
         if (!l.isActive()) return new Result(false, "Nothing is listed there.");
+        String refusal = SaleCheckEvent.check(customer, l.template, SaleCheckEvent.Venue.CHEST_SHOP);
+        if (refusal != null) return new Result(false, refusal);
         if (s.admin) return adminTrade(customer, server, s, l);
         if (customer.getUUID().equals(s.owner)) return new Result(false, "You can't trade with your own shop.");
         Container c = ShopManager.container(level, s);

@@ -41,7 +41,7 @@ A fund with no reward commands still works: running it just announces the reward
 
 **Admin panel (`/mpadmin`):**
 - **Open a menu:** shop, sell, auction house, mail and funds, opened just as if you'd typed the command. When a fund has met its goal, a beacon button takes you to it.
-- **Command reference:** a page per category (Economy, Shops & selling, Auction & mail, Trades & homes, Funds, and Plots when Marketplace Plots is installed). Each page only shows commands you can actually use, with admin ones in red. Click one to open its menu, run it (the answer is in chat), or for commands that need more input, close the panel and get a chat button that types the command for you to finish.
+- **Command reference:** a page per category (Economy, Shops & selling, Auction & mail, Trades & homes, Funds, and Plots and Aircraft when Marketplace Plots and Marketplace Aircraft are installed). Each page only shows commands you can actually use, with admin ones in red. Click one to open its menu, run it (the answer is in chat), or for commands that need more input, close the panel and get a chat button that types the command for you to finish.
 - **Server stats:** players with a balance, money in balances, chest shops, auction listings, open funds, players online.
 - **Quick actions:** your own one-click commands. Save one with `/mpadmin action add <name> <command>`, e.g. `/mpadmin action add daybreak time set day`. Each command is checked when you add it. In the panel, click once to arm an action and again to run it; it runs as you, where you stand. `/mpadmin action list|remove <name>|run <name>` work from chat too.
 
@@ -79,12 +79,14 @@ MarketplaceAPI.sendMail(uuid, stack);                // into their /mail box, wo
 MarketplaceAPI.removeShopsIn(dim, min, max);         // forget shops in a box before wiping it
 ```
 
+Listen to `com.marketplace.api.SaleCheckEvent` and call `refuse("why")` to keep an item out of `/ah`, `/trade` and chest shops.
+
 Listen to `com.marketplace.api.TransactionEvent.Pre` on `NeoForge.EVENT_BUS` and cancel it to block a transaction. Listen to `TransactionEvent.Post` to react after one.
 
 ## Layout
 
 ```
-api/       MarketplaceAPI, TransactionEvent         (public)
+api/       MarketplaceAPI, TransactionEvent, SaleCheckEvent (public)
 economy/   Money, Economy, EconomyData, TransactionLog
 item/      coins, pouch, registration
 sell/      SellPrices (datapack loader), MarketData (supply/demand), SellMenu

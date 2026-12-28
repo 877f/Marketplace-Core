@@ -105,7 +105,15 @@ public final class CommandCatalog {
                     fill("plot create", "<price>", true, "Make a plot from your selection"),
                     fill("plot delete", "<id>", true, "Delete a plot"),
                     fill("plot setprice", "<id> <price>", true, "Change a plot's price"),
-                    fill("plot snapshot", "<id>", true, "Retake a plot's reset snapshot"))));
+                    fill("plot snapshot", "<id>", true, "Retake a plot's reset snapshot"))),
+            new Category("Aircraft", Items.ELYTRA, List.of(
+                    menu("aircraftdealer", "Buy aircraft, parts and insurance"),
+                    run("aircraft list", false, "Your aircraft and where they are"),
+                    fill("aircraft trust", "<player>", false, "Let someone use all your aircraft"),
+                    fill("aircraft untrust", "<player>", false, "Take that back"),
+                    fill("aircraft transfer", "<player>", false, "Give away the aircraft you hold,", "ride or look at"),
+                    run("aircraftdealer armed unlock", true, "Put armed aircraft and weapons on sale", "(announced to everyone)"),
+                    run("aircraftdealer armed lock", true, "Stop selling them"))));
 
     /**
      * Whether the viewer can use the entry: every literal word of its command must exist in the

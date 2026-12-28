@@ -47,6 +47,7 @@ final class FeatureGameTests {
             DeferredRegister.create(Registries.TEST_FUNCTION, MarketplaceCore.MODID);
 
     static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
+            "sale_check", FeatureGameTests::saleCheck,
             "admin_shop", FeatureGameTests::adminShop,
             "server_catalog", FeatureGameTests::serverCatalog,
             "auction_and_mail", FeatureGameTests::auctionAndMail,
@@ -80,6 +81,52 @@ final class FeatureGameTests {
 
     private static void click(AbstractContainerMenu menu, int slot, ServerPlayer p) {
         menu.clicked(slot, 0, ContainerInput.PICKUP, p);
+    }
+
+    // ------------------------------------------------------------------ items another mod won't let be sold
+
+    private static void saleCheck(GameTestHelper h) {
+        ServerPlayer a = player(h, 500);
+        ServerPlayer b = player(h, 500);
+        Consumer<com.marketplace.api.SaleCheckEvent> listener = e -> {
+            if (e.getStack().is(Items.NETHER_STAR)) e.refuse("bound");
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.marketplace.api.SaleCheckEvent.class, listener);
+        try {
+            a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHER_STAR));
+            AuctionHouse.Result listed = AuctionHouse.list(a, 100);
+            h.assertTrue(!listed.ok() && listed.message().equals("bound"), "/ah refused it: " + listed.message());
+            h.assertTrue(Economy.balance(h.getLevel().getServer(), a.getUUID()) == 500, "no listing fee charged");
+
+            TradeManager.request(a, b);
+            h.assertTrue(TradeManager.accept(b) == null, "trade opened");
+            AbstractContainerMenu menu = a.containerMenu;
+            int star = -1;
+            for (int i = 54; i < menu.slots.size(); i++) if (menu.slots.get(i).getItem().is(Items.NETHER_STAR)) star = i;
+            menu.clicked(star, 0, ContainerInput.QUICK_MOVE, a);
+            h.assertTrue(menu.getSlot(0).getItem().isEmpty() && count(a, Items.NETHER_STAR) == 1, "/trade refused a shift-click");
+            menu.clicked(star, 0, ContainerInput.PICKUP, a);
+            menu.clicked(0, 0, ContainerInput.PICKUP, a);
+            h.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getCarried().is(Items.NETHER_STAR), "/trade refused a placed item");
+            a.closeContainer();
+
+            BlockPos sign = h.absolutePos(new BlockPos(1, 1, 1));
+            Shop shop = new Shop(h.getLevel().dimension(), sign, sign, b.getUUID(), "b", false,
+                    List.of(new Shop.Listing(new ItemStack(Items.NETHER_STAR), 1, 10)), true);
+            h.assertTrue(!com.marketplace.shop.ShopTrade.buy(a, h.getLevel(), shop, shop.listings.get(0)).ok(), "a shop won't trade it");
+            com.marketplace.shop.ShopOwnerMenu.open(a, h.getLevel(), shop);
+            menu = a.containerMenu;
+            menu.setCarried(new ItemStack(Items.NETHER_STAR));
+            click(menu, 9, a);
+            h.assertTrue(shop.listings.get(1).template.isEmpty(), "can't be listed in a shop");
+            menu.setCarried(new ItemStack(Items.DIAMOND));
+            click(menu, 9, a);
+            h.assertTrue(shop.listings.get(1).template.is(Items.DIAMOND), "other items still can");
+            menu.setCarried(ItemStack.EMPTY);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+        }
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ admin shop

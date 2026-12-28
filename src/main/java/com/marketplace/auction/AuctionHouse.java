@@ -1,6 +1,7 @@
 package com.marketplace.auction;
 
 import com.marketplace.Config;
+import com.marketplace.api.SaleCheckEvent;
 import com.marketplace.economy.Economy;
 import com.marketplace.economy.Money;
 import com.marketplace.item.Coins;
@@ -40,6 +41,8 @@ public final class AuctionHouse {
         ItemStack held = seller.getMainHandItem();
         if (held.isEmpty()) return new Result(false, "Hold the item you want to sell in your main hand.");
         if (price <= 0) return new Result(false, "The price must be more than 0.");
+        String refusal = SaleCheckEvent.check(seller, held, SaleCheckEvent.Venue.AUCTION);
+        if (refusal != null) return new Result(false, refusal);
         int max = Config.AH_MAX_LISTINGS.get();
         if (data.countBy(seller.getUUID()) >= max) return new Result(false, "You already have " + max + " active listings.");
         long fee = listingFee(price);

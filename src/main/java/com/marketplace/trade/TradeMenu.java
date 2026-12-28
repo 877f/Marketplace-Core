@@ -1,5 +1,6 @@
 package com.marketplace.trade;
 
+import com.marketplace.api.SaleCheckEvent;
 import com.marketplace.economy.Economy;
 import com.marketplace.economy.Money;
 import com.marketplace.gui.Gui;
@@ -7,6 +8,7 @@ import com.marketplace.gui.ServerMenu;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
@@ -33,6 +35,7 @@ public class TradeMenu extends ServerMenu {
 
     private final TradeSession session;
     private final int side;
+    private int lastRefusal = -1;
 
     TradeMenu(int id, Inventory inventory, TradeSession session, int side) {
         super(id, inventory, 6);
@@ -48,6 +51,17 @@ public class TradeMenu extends ServerMenu {
     @Override
     protected boolean isInputSlot(int index) {
         return isOfferSlot(index);
+    }
+
+    @Override
+    protected boolean mayPlaceInput(ItemStack stack) {
+        String refusal = SaleCheckEvent.check(player, stack, SaleCheckEvent.Venue.TRADE);
+        // Minecraft asks once per slot it tries: say it once per click.
+        if (refusal != null && lastRefusal != player.tickCount) {
+            lastRefusal = player.tickCount;
+            player.sendSystemMessage(Component.literal(refusal).withStyle(ChatFormatting.RED));
+        }
+        return refusal == null;
     }
 
     /** The items this side is offering, as currently placed. */
