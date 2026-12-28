@@ -64,6 +64,7 @@ Amount arguments accept `150`, `1g5s`, `2s`, `30c`. A plain number means copper.
 - Items not on the sell list are refused (they stay in the player's inventory).
 - Hovering the **Confirm** button lists every item type put in: count, payout, current unit price and % of base. It also shows any leftover that will be returned, and the total payout.
 - Closing without confirming returns everything. Leftovers smaller than a price bundle are returned on confirm.
+- Items are never lost when the player leaves with /sell or /trade open (or anything on the cursor, in any menu). On disconnect and /stop they go back into the inventory before the player is saved, with anything that doesn't fit sent to /mail. On death they drop with the rest of the inventory, or with keepInventory are kept (overflow to /mail).
 - Sell-only: the server never sells items back.
 
 ### Dynamic pricing (global supply/demand, "moderate")
@@ -145,7 +146,7 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 - `/trade <player>` sends a clickable request (expires after 60s). `/trade accept` and `/trade deny` answer it. If both players request each other, the trade starts.
 - Each player has a 4x4 offer area plus a money offer (+/- buttons). The partner's offer is mirrored on the right.
 - Both click **Ready**. Any change to either offer clears Ready for both. After a 3s countdown, items and money swap at once.
-- Closing the window or logging out cancels the trade, and items go back to their owners.
+- Closing the window, logging out, dying or /stop cancels the trade: each player gets their own items back (a player who left gets them as above), and no money moves.
 
 ## 10. Auction House & Mail (v0.2)
 
