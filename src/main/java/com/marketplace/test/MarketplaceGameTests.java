@@ -69,6 +69,7 @@ public final class MarketplaceGameTests {
     public static void register(IEventBus modBus) {
         FUNCTIONS.register(modBus);
         FeatureGameTests.FUNCTIONS.register(modBus);
+        MenuSafetyGameTests.FUNCTIONS.register(modBus);
         modBus.addListener(MarketplaceGameTests::registerTests);
     }
 
@@ -77,6 +78,7 @@ public final class MarketplaceGameTests {
                 new TestEnvironmentDefinition.AllOf(List.of()));
         List<String> all = new java.util.ArrayList<>(NAMES);
         all.addAll(FeatureGameTests.TESTS.keySet());
+        all.addAll(MenuSafetyGameTests.TESTS.keySet());
         for (String name : all) {
             ResourceKey<Consumer<GameTestHelper>> fn = ResourceKey.create(Registries.TEST_FUNCTION, id(name));
             event.registerTest(id(name), new FunctionGameTestInstance(fn,

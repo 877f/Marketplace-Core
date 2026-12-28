@@ -90,6 +90,33 @@ public abstract class ServerMenu extends AbstractContainerMenu {
         return true;
     }
 
+    /**
+     * Takes out every real item this menu holds: the cursor and the input slots. Button slots are
+     * display copies and are never taken. Afterwards the menu holds nothing that could be lost.
+     */
+    public java.util.List<ItemStack> takeAllItems() {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        ItemStack carried = getCarried();
+        if (!carried.isEmpty()) {
+            out.add(carried);
+            setCarried(ItemStack.EMPTY);
+        }
+        for (int i = 0; i < guiSize; i++) {
+            if (!isInputSlot(i)) continue;
+            ItemStack s = gui.removeItemNoUpdate(i);
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    /** Closing hands everything back (to /mail rather than the ground if the player is leaving). */
+    @Override
+    public void removed(Player p) {
+        java.util.List<ItemStack> items = takeAllItems();
+        super.removed(p);
+        if (p instanceof ServerPlayer sp) items.forEach(s -> MenuSafety.giveBack(sp, s));
+    }
+
     protected void set(int index, ItemStack stack) {
         gui.setItem(index, stack);
     }

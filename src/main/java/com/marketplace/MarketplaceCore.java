@@ -53,6 +53,11 @@ public class MarketplaceCore {
         bus.addListener(com.marketplace.auction.AuctionHouse::onLogin);
         bus.addListener(com.marketplace.trade.TradeManager::onServerTick);
         bus.addListener(com.marketplace.trade.TradeManager::onServerStopped);
+        bus.addListener(com.marketplace.gui.MenuSafety::onLogout);
+        bus.addListener(com.marketplace.gui.MenuSafety::onServerStopping);
+        bus.addListener(com.marketplace.gui.MenuSafety::onServerStopped);
+        bus.addListener(EventPriority.LOWEST, false, com.marketplace.gui.MenuSafety::onDeath);
+        bus.addListener(EventPriority.HIGHEST, true, com.marketplace.gui.MenuSafety::onDrops);
         bus.addListener(com.marketplace.block.AcceptorProtection::onBreak);
         bus.addListener(com.marketplace.block.AcceptorProtection::onPlace);
         bus.addListener(Perms::gather);

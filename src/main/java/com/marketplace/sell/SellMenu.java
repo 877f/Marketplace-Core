@@ -4,7 +4,6 @@ import com.marketplace.economy.Economy;
 import com.marketplace.economy.Money;
 import com.marketplace.gui.Gui;
 import com.marketplace.gui.ServerMenu;
-import com.marketplace.item.Coins;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -201,12 +200,4 @@ public class SellMenu extends ServerMenu {
         refresh();
     }
 
-    @Override
-    public void removed(Player p) {
-        super.removed(p);
-        for (int i = 0; i < INPUT_SLOTS; i++) {
-            ItemStack s = gui.removeItemNoUpdate(i);
-            if (!s.isEmpty()) Coins.giveOrDrop(p, s);
-        }
-    }
 }

@@ -128,11 +128,19 @@ public class TradeMenu extends ServerMenu {
         return !session.finished;
     }
 
+    /** Also ends the trade: the partner gets their own side back, and this side's items are returned to the caller. */
+    @Override
+    public List<ItemStack> takeAllItems() {
+        List<ItemStack> mine = super.takeAllItems();
+        if (!session.finished) session.cancel(player.getScoreboardName() + " left the trade.");
+        return mine;
+    }
+
     @Override
     public void removed(Player p) {
-        super.removed(p);
-        // Closing the window (or logging out) cancels the trade and returns items to both sides.
+        // Closing the window cancels the trade: each side gets its own items back (ServerMenu.removed).
         if (!session.finished) session.cancel(p.getScoreboardName() + " closed the trade window.");
+        super.removed(p);
     }
 
     private void refresh() {

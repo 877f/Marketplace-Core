@@ -3,7 +3,6 @@ package com.marketplace.trade;
 import com.marketplace.Config;
 import com.marketplace.economy.Economy;
 import com.marketplace.economy.Money;
-import com.marketplace.item.Coins;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -107,8 +106,8 @@ public class TradeSession {
         finished = true;
         List<ItemStack> fromA = menus[0].takeOffer();
         List<ItemStack> fromB = menus[1].takeOffer();
-        fromA.forEach(s -> Coins.giveOrDrop(players[1], s));
-        fromB.forEach(s -> Coins.giveOrDrop(players[0], s));
+        fromA.forEach(s -> com.marketplace.gui.MenuSafety.giveBack(players[1], s));
+        fromB.forEach(s -> com.marketplace.gui.MenuSafety.giveBack(players[0], s));
         TradeManager.end(this);
         for (int side = 0; side < 2; side++) {
             players[side].closeContainer();
@@ -129,7 +128,7 @@ public class TradeSession {
         TradeManager.end(this);
         for (int side = 0; side < 2; side++) {
             ServerPlayer owner = players[side];
-            if (menus[side] != null) menus[side].takeOffer().forEach(s -> Coins.giveOrDrop(owner, s));
+            if (menus[side] != null) menus[side].takeOffer().forEach(s -> com.marketplace.gui.MenuSafety.giveBack(owner, s));
             if (players[side].containerMenu == menus[side]) players[side].closeContainer();
             players[side].sendSystemMessage(Component.literal("Trade cancelled: " + reason).withStyle(ChatFormatting.RED));
         }
