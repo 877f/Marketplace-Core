@@ -14,7 +14,6 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -22,11 +21,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
- * /spawn: teleport to the world spawn, where new players appear. It works like /home: with a fee it
+ * /spawn: teleport to the world spawn (see {@link SpawnPoint}). It works like /home: with a fee it
  * first shows the price and a [Confirm] button that runs {@code /spawn confirm <token>} (single use,
  * expires after 30 seconds), there is a cooldown, and a failed teleport refunds the fee.
  */
@@ -113,11 +113,13 @@ public final class SpawnCommand {
             src.sendFailure(Component.literal("Teleporting to spawn costs " + Money.format(fee) + "."));
             return 0;
         }
-        // Where a new player appears: the world spawn, adjusted by the spawnRadius game rule to a safe spot.
+        // The exact spawn block (or the closest safe spot), unless exactSpawn is off or nothing nearby is safe:
+        // then vanilla's spot, the highest block under open sky within the spawnRadius game rule.
         LevelData.RespawnData spawn = server.getRespawnData();
         ServerLevel level = server.findRespawnDimension();
-        BlockPos pos = p.adjustSpawnLocation(level, spawn.pos());
-        if (!p.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), spawn.yaw(), spawn.pitch(), true)) {
+        Vec3 pos = SpawnPoint.exact(server);
+        if (pos == null) pos = Vec3.atBottomCenterOf(p.adjustSpawnLocation(level, spawn.pos()));
+        if (!p.teleportTo(level, pos.x, pos.y, pos.z, Set.of(), spawn.yaw(), spawn.pitch(), true)) {
             if (fee > 0) Economy.deposit(server, p.getUUID(), fee, "spawn_teleport_refund");
             src.sendFailure(Component.literal("Teleport failed." + (fee > 0 ? " Your " + Money.format(fee) + " was refunded." : "")));
             return 0;

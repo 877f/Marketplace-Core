@@ -3,7 +3,8 @@
   "package": "com.marketplace.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "HopperBlockEntityMixin"
+    "HopperBlockEntityMixin",
+    "PrepareSpawnTaskMixin"
   ],
   "client": [],
   "injectors": {

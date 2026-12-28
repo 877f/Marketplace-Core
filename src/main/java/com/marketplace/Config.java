@@ -108,6 +108,13 @@ public final class Config {
             .comment("Seconds between /spawn teleports.")
             .defineInRange("cooldownSeconds", 30, 0, 86400);
 
+    public static final ModConfigSpec.BooleanValue SPAWN_EXACT = B
+            .comment("Put players on the exact world spawn block (as set by /setworldspawn, with its facing) for /spawn,",
+                    "a player's first join, and a death respawn without a bed or respawn anchor. If that spot is blocked",
+                    "or has no floor, the closest safe spot within 5 blocks (3 up or down) is used. Off: vanilla's spot,",
+                    "the highest block under open sky near the spawn, which is on the roof if the spawn is indoors.")
+            .define("exactSpawn", true);
+
     static {
         B.pop().push("sell");
     }

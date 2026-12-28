@@ -104,6 +104,7 @@ public final class CommandCatalog {
                     fill("market create", "<name>", true, "Make a market from your selection"),
                     fill("market delete", "<name>", true, "Delete a market"),
                     fill("plot create", "<price>", true, "Make a plot from your selection"),
+                    fill("plot create", "<price> full", true, "Make a plot from your selection's", "X and Z, from bedrock to build limit"),
                     fill("plot delete", "<id>", true, "Delete a plot"),
                     fill("plot setprice", "<id> <price>", true, "Change a plot's price"),
                     fill("plot snapshot", "<id>", true, "Retake a plot's reset snapshot"))),
