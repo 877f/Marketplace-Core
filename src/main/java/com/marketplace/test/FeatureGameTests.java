@@ -53,6 +53,7 @@ final class FeatureGameTests {
             "auction_and_mail", FeatureGameTests::auctionAndMail,
             "trade_window", FeatureGameTests::tradeWindow,
             "homes", FeatureGameTests::homes,
+            "spawn", FeatureGameTests::spawn,
             "coin_acceptor", FeatureGameTests::coinAcceptor,
             "funds", FeatureGameTests::funds,
             "admin_panel", FeatureGameTests::adminPanel);
@@ -380,6 +381,97 @@ final class FeatureGameTests {
         } finally {
             com.marketplace.Config.HOMES_FEE.set(oldFee);
             com.marketplace.Config.HOMES_COOLDOWN.set(oldCooldown);
+        }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ spawn
+
+    private static void spawn(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        var cmds = server.getCommands();
+        var cfg = new Object() {
+            final long fee = com.marketplace.Config.SPAWN_FEE.get();
+            final int cooldown = com.marketplace.Config.SPAWN_COOLDOWN.get();
+            final boolean enabled = com.marketplace.Config.SPAWN_ENABLED.get();
+        };
+        h.assertTrue(com.marketplace.Config.SPAWN_FEE.getDefault() == 100L, "default fee is 100c");
+        // Move the world spawn into this test's area for the test.
+        var oldSpawn = server.getRespawnData();
+        BlockPos spawn = h.absolutePos(new BlockPos(1, 2, 1));
+        server.setRespawnData(net.minecraft.world.level.storage.LevelData.RespawnData.of(h.getLevel().dimension(), spawn, 0, 0));
+        com.marketplace.Config.SPAWN_FEE.set(100L);
+        com.marketplace.Config.SPAWN_COOLDOWN.set(0); // so only the token can stop a second charge
+        try {
+            ServerPlayer p = player(h, 250);
+            UUID id = p.getUUID();
+            // Like a new player, /spawn lands anywhere within the spawnRadius game rule of the spawn point.
+            int radius = h.getLevel().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RESPAWN_RADIUS) + 1;
+            BlockPos away = spawn.offset(radius + 10, 3, radius + 10);
+            Runnable goAway = () -> p.teleportTo(h.getLevel(), away.getX() + 0.5, away.getY(), away.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+            java.util.function.BooleanSupplier atSpawn = () -> Math.abs(p.getBlockX() - spawn.getX()) <= radius
+                    && Math.abs(p.getBlockZ() - spawn.getZ()) <= radius;
+            goAway.run();
+
+            // /spawn only asks.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            String token = com.marketplace.home.SpawnCommand.pendingToken(id);
+            h.assertTrue(token != null && !atSpawn.getAsBoolean() && Economy.balance(server, id) == 250, "/spawn asks first: no charge, no move");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm nottherighttoken");
+            h.assertTrue(!atSpawn.getAsBoolean() && Economy.balance(server, id) == 250, "a wrong token does nothing");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm " + token);
+            h.assertTrue(atSpawn.getAsBoolean() && Economy.balance(server, id) == 150, "confirmed: moved to spawn and charged 100c");
+            goAway.run();
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm " + token);
+            h.assertTrue(!atSpawn.getAsBoolean() && Economy.balance(server, id) == 150, "the same confirmation can't be used twice");
+
+            // Expired after 30 seconds.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            String expired = com.marketplace.home.SpawnCommand.pendingToken(id);
+            com.marketplace.home.SpawnCommand.expirePending(id);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm " + expired);
+            h.assertTrue(!atSpawn.getAsBoolean() && Economy.balance(server, id) == 150, "an expired confirmation does nothing");
+
+            // Balance checked before showing, and again on confirm.
+            Economy.set(server, id, 50, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            h.assertTrue(com.marketplace.home.SpawnCommand.pendingToken(id) == null, "no confirmation without the money");
+            Economy.set(server, id, 150, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            String broke = com.marketplace.home.SpawnCommand.pendingToken(id);
+            Economy.set(server, id, 50, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm " + broke);
+            h.assertTrue(!atSpawn.getAsBoolean() && Economy.balance(server, id) == 50, "balance checked again on confirm");
+
+            // Cooldown (from the teleport above) checked before showing, and again on confirm.
+            Economy.set(server, id, 500, "test");
+            com.marketplace.Config.SPAWN_COOLDOWN.set(30);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            h.assertTrue(com.marketplace.home.SpawnCommand.pendingToken(id) == null, "no confirmation during the cooldown");
+            com.marketplace.Config.SPAWN_COOLDOWN.set(0);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            String cooling = com.marketplace.home.SpawnCommand.pendingToken(id);
+            com.marketplace.Config.SPAWN_COOLDOWN.set(30);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn confirm " + cooling);
+            h.assertTrue(!atSpawn.getAsBoolean() && Economy.balance(server, id) == 500, "cooldown checked again on confirm");
+            com.marketplace.Config.SPAWN_COOLDOWN.set(0);
+
+            // Free: no confirmation.
+            com.marketplace.Config.SPAWN_FEE.set(0L);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            h.assertTrue(atSpawn.getAsBoolean() && Economy.balance(server, id) == 500, "a free /spawn teleports at once");
+
+            // Turned off: no command.
+            goAway.run();
+            com.marketplace.Config.SPAWN_ENABLED.set(false);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "spawn");
+            h.assertTrue(!atSpawn.getAsBoolean(), "/spawn does nothing when turned off");
+            com.marketplace.home.SpawnCommand.clearCooldown(id);
+        } finally {
+            com.marketplace.Config.SPAWN_FEE.set(cfg.fee);
+            com.marketplace.Config.SPAWN_COOLDOWN.set(cfg.cooldown);
+            com.marketplace.Config.SPAWN_ENABLED.set(cfg.enabled);
+            server.setRespawnData(oldSpawn);
         }
         h.succeed();
     }

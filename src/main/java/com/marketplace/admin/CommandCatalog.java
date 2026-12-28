@@ -75,7 +75,8 @@ public final class CommandCatalog {
                     run("homes", false, "List your homes (click one, then confirm)"),
                     fill("sethome", "[name]", false, "Set a home where you stand"),
                     fill("home", "[name]", false, "Teleport home: shows the fee and", "your balance, click [Confirm] to go"),
-                    fill("delhome", "<name>", false, "Delete a home"))),
+                    fill("delhome", "<name>", false, "Delete a home"),
+                    run("spawn", false, "Teleport to spawn: shows the fee and", "your balance, click [Confirm] to go"))),
             new Category("Funds", Items.BEACON, List.of(
                     menu("fund", "Chip in to a server fund"),
                     run("fund list", false, "Every open fund and its progress"),

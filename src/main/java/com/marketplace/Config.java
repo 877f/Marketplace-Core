@@ -92,6 +92,23 @@ public final class Config {
             .defineInRange("cooldownSeconds", 30, 0, 86400);
 
     static {
+        B.pop().push("spawn");
+    }
+
+    public static final ModConfigSpec.BooleanValue SPAWN_ENABLED = B
+            .comment("Enable /spawn, a teleport to the world spawn. Turn off if you use another spawn command.")
+            .define("enabled", true);
+
+    public static final ModConfigSpec.LongValue SPAWN_FEE = B
+            .comment("Copper charged per /spawn teleport (0 = free). Players confirm the fee with a chat button before",
+                    "anything is charged; at 0 there is no confirmation.")
+            .defineInRange("teleportFee", 100L, 0L, Long.MAX_VALUE);
+
+    public static final ModConfigSpec.IntValue SPAWN_COOLDOWN = B
+            .comment("Seconds between /spawn teleports.")
+            .defineInRange("cooldownSeconds", 30, 0, 86400);
+
+    static {
         B.pop().push("sell");
     }
 

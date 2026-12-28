@@ -25,6 +25,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 | Auction house | `/ah` to browse · `/ah sell <price>` lists the item in your hand · `/mail` collects expired items |
 | Trade | `/trade <player>` → they click **[Accept]** → add items/money → both click Ready |
 | Homes | `/sethome [name]` · `/home [name]` · `/delhome <name>` · `/homes` (each teleport costs 100c by default; `/home` shows the price and your balance and waits for you to click **[Confirm]**) |
+| Spawn | `/spawn` teleports you to the world spawn, where new players appear (100c by default, confirmed the same way as `/home`, 30s cooldown) |
 | Server funds | `/fund` opens the menu: pick a fund, add up an amount, **Confirm** · `/fund give <name> <amount>` · `/fund list` · `/fund info <name>` |
 | Coin Acceptor | place it, sneak + right-click (empty hand) to set the price; anyone who pays gets a redstone pulse |
 | Admin panel | `/mpadmin`: open any menu, browse every command by category, see server stats, run your quick actions (below) |
@@ -51,7 +52,7 @@ Everything in the panel runs with your own permissions, so it can't do anything 
 
 ## Configuring
 
-- **Server config:** `config/marketplace-synced.toml` (on 26.2 there is no per-world override folder). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), whether `/fund` contributions are announced, mob drops and anti-farm, and sell-price floor and recovery.
+- **Server config:** `config/marketplace-synced.toml` (on 26.2 there is no per-world override folder). It covers starting balance, shop sign text, auction fees/limits/duration, trade countdown, homes (on/off, max, fee, cooldown), `/spawn` (on/off, fee, cooldown), whether `/fund` contributions are announced, mob drops and anti-farm, and sell-price floor and recovery.
 - **Sell prices:** `data/marketplace/marketplace/sell_prices/default.json`. Override it from any datapack or KubeJS by adding a file with the same path, or a new file in that folder:
   ```json
   { "entries": [
@@ -62,7 +63,7 @@ Everything in the panel runs with your own permissions, so it can't do anything 
   ```
   Prices are in copper per bundle of `count` items. `price: 0` removes an item. Run `/reload` to apply changes.
 - **Server shop catalog:** `data/marketplace/marketplace/server_shop/*.json`, one file per category (`name`, `icon`, `order`, `entries` with `item`/`count`/`price`).
-- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund`, `marketplace.admin.panel` (OP 2 by default).
+- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,spawn,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund`, `marketplace.admin.panel` (OP 2 by default).
 - **Transaction log:** `logs/marketplace-transactions.log`.
 
 ## For other mods
@@ -94,7 +95,7 @@ shop/      Shop, ShopData, ShopManager (signs + protection), ShopTrade, owner/cu
            ServerCatalog + ServerShopMenu (/shop)
 auction/   AuctionData, AuctionHouse (fees, expiry), AuctionMenu, MailMenu
 trade/     TradeManager (requests), TradeSession, TradeMenu
-home/      HomeData, HomeCommands
+home/      HomeData, HomeCommands, SpawnCommand
 fund/      Fund, FundData, Funds (contribute, run reward, cancel), FundCommands, FundMenu
 admin/     AdminPanelMenu (/mpadmin), CommandCatalog (the reference pages), AdminActions + AdminCommands (quick actions)
 block/     Coin Acceptor block, block entity and settings menu
