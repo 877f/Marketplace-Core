@@ -89,7 +89,7 @@ public final class Funds {
     private static void tellAdmin(ServerPlayer admin, Fund fund) {
         MutableComponent msg = Component.literal("Fund " + fund.name + " is ready (" + fund.rewards.size()
                 + " reward command" + (fund.rewards.size() == 1 ? "" : "s") + "). ").withStyle(ChatFormatting.YELLOW);
-        msg.append(button("[Run reward]", ChatFormatting.GREEN, "/fund run " + fund.name, "Runs the saved commands now, as you, where you stand"));
+        msg.append(button("[Run reward]", ChatFormatting.GREEN, "/fund run " + fund.name, "Shows the reward commands and asks you to confirm"));
         msg.append(" ");
         msg.append(button("[Info]", ChatFormatting.AQUA, "/fund info " + fund.name, "Show the fund and its reward commands"));
         admin.sendSystemMessage(msg);
@@ -108,6 +108,27 @@ public final class Funds {
         for (Fund f : FundData.get(server).all()) {
             if (f.isMet()) tellAdmin(player, f);
         }
+    }
+
+    /**
+     * The confirmation shown before a reward runs: what will run (or that nothing will), and a
+     * [Confirm] button that runs {@code /fund run <name> confirm}.
+     */
+    public static void sendRunPrompt(CommandSourceStack src, Fund fund) {
+        if (fund.rewards.isEmpty()) {
+            src.sendSuccess(() -> Component.literal(fund.name + " has NO reward commands. Confirming only announces the reward and closes the fund: nothing is built or given. ")
+                    .withStyle(ChatFormatting.YELLOW)
+                    .append(button("[Confirm]", ChatFormatting.GREEN, "/fund run " + fund.name + " confirm", "Close the fund without running anything")), false);
+            return;
+        }
+        int n = fund.rewards.size();
+        src.sendSuccess(() -> Component.literal("Run " + fund.name + "'s reward now? These " + n + " command" + (n == 1 ? "" : "s")
+                + " run as you, where you are standing:").withStyle(ChatFormatting.YELLOW), false);
+        for (int i = 0; i < n; i++) {
+            String line = " " + (i + 1) + ". /" + fund.rewards.get(i);
+            src.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GRAY), false);
+        }
+        src.sendSuccess(() -> button("[Confirm]", ChatFormatting.GREEN, "/fund run " + fund.name + " confirm", "Run them now and close the fund"), false);
     }
 
     /**

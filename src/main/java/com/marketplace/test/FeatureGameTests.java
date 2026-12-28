@@ -237,25 +237,103 @@ final class FeatureGameTests {
 
     private static void homes(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
-        ServerPlayer p = player(h, 100);
-        BlockPos home = h.absolutePos(new BlockPos(1, 2, 1));
-        p.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome base");
-        p.teleportTo(h.getLevel(), home.getX() + 5.5, home.getY() + 3, home.getZ() + 5.5, java.util.Set.of(), 0, 0, true);
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "home base");
-        h.assertTrue(p.blockPosition().equals(home), "teleported home, at " + p.blockPosition());
-        h.assertTrue(Economy.balance(server, p.getUUID()) == 95, "5c fee charged");
+        var cmds = server.getCommands();
+        h.assertTrue(com.marketplace.Config.HOMES_FEE.getDefault() == 100L, "default fee is 100c");
+        long oldFee = com.marketplace.Config.HOMES_FEE.get();
+        int oldCooldown = com.marketplace.Config.HOMES_COOLDOWN.get();
+        com.marketplace.Config.HOMES_FEE.set(100L);
+        com.marketplace.Config.HOMES_COOLDOWN.set(0); // so only the token can stop a second charge
+        try {
+            ServerPlayer p = player(h, 250);
+            java.util.UUID id = p.getUUID();
+            BlockPos home = h.absolutePos(new BlockPos(1, 2, 1));
+            BlockPos away = home.offset(5, 3, 5);
+            Runnable goAway = () -> p.teleportTo(h.getLevel(), away.getX() + 0.5, away.getY(), away.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+            p.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "sethome base");
+            goAway.run();
 
-        p.teleportTo(h.getLevel(), home.getX() + 5.5, home.getY() + 3, home.getZ() + 5.5, java.util.Set.of(), 0, 0, true);
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "home base");
-        h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, p.getUUID()) == 95, "cooldown blocks a second teleport");
+            // /home only asks.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            String token = com.marketplace.home.HomeCommands.pendingToken(id);
+            h.assertTrue(token != null && !p.blockPosition().equals(home) && Economy.balance(server, id) == 250, "/home asks first: no charge, no move");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm nottherighttoken");
+            h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, id) == 250, "a wrong token does nothing");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm " + token);
+            h.assertTrue(p.blockPosition().equals(home) && Economy.balance(server, id) == 150, "confirmed: moved home and charged 100c");
+            goAway.run();
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm " + token);
+            h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, id) == 150, "the same confirmation can't be used twice");
 
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome b");
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome c");
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "sethome d");
-        h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 3, "limited to 3 homes");
-        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "delhome b");
-        h.assertTrue(com.marketplace.home.HomeData.get(server).homes(p.getUUID()).size() == 2, "delhome works");
+            // Expired after 30 seconds.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            String expired = com.marketplace.home.HomeCommands.pendingToken(id);
+            com.marketplace.home.HomeCommands.expirePending(id);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm " + expired);
+            h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, id) == 150, "an expired confirmation does nothing");
+
+            // Balance checked before showing, and again on confirm.
+            Economy.set(server, id, 50, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            h.assertTrue(com.marketplace.home.HomeCommands.pendingToken(id) == null, "no confirmation without the money");
+            Economy.set(server, id, 150, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            String broke = com.marketplace.home.HomeCommands.pendingToken(id);
+            Economy.set(server, id, 50, "test");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm " + broke);
+            h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, id) == 50, "balance checked again on confirm");
+
+            // Cooldown checked before showing, and again on confirm.
+            Economy.set(server, id, 500, "test");
+            com.marketplace.Config.HOMES_COOLDOWN.set(30);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            h.assertTrue(com.marketplace.home.HomeCommands.pendingToken(id) == null, "no confirmation during the cooldown");
+            com.marketplace.Config.HOMES_COOLDOWN.set(0);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            String cooling = com.marketplace.home.HomeCommands.pendingToken(id);
+            com.marketplace.Config.HOMES_COOLDOWN.set(30);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base confirm " + cooling);
+            h.assertTrue(!p.blockPosition().equals(home) && Economy.balance(server, id) == 500, "cooldown checked again on confirm");
+            com.marketplace.Config.HOMES_COOLDOWN.set(0);
+
+            // Missing home: no confirmation.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home nowhere");
+            h.assertTrue(com.marketplace.home.HomeCommands.pendingToken(id) == null, "no confirmation for a home that doesn't exist");
+
+            // A home called "confirm" still works.
+            BlockPos second = home.offset(2, 0, 0);
+            p.teleportTo(h.getLevel(), second.getX() + 0.5, second.getY(), second.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "sethome confirm");
+            goAway.run();
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home confirm");
+            String c = com.marketplace.home.HomeCommands.pendingToken(id);
+            h.assertTrue(c != null, "/home confirm asks about the home called confirm");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home confirm confirm " + c);
+            h.assertTrue(p.blockPosition().equals(second) && Economy.balance(server, id) == 400, "went to the home called confirm");
+
+            // Clicking a home in /homes runs /home <name>, which asks first.
+            var homesMsg = com.marketplace.home.HomeCommands.listMessage(com.marketplace.home.HomeData.get(server).homes(id));
+            boolean clickable = homesMsg.getSiblings().stream().anyMatch(sib -> sib.getStyle().getClickEvent()
+                    instanceof net.minecraft.network.chat.ClickEvent.RunCommand rc && rc.command().equals("/home base"));
+            h.assertTrue(clickable, "/homes names run /home <name>");
+
+            // Free homes skip the confirmation.
+            com.marketplace.Config.HOMES_FEE.set(0L);
+            goAway.run();
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "home base");
+            h.assertTrue(p.blockPosition().equals(home) && Economy.balance(server, id) == 400
+                    && com.marketplace.home.HomeCommands.pendingToken(id) == null, "fee 0: teleports at once");
+
+            // Limits and /delhome as before.
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "sethome c");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "sethome d");
+            h.assertTrue(com.marketplace.home.HomeData.get(server).homes(id).size() == 3, "limited to 3 homes");
+            cmds.performPrefixedCommand(p.createCommandSourceStack(), "delhome c");
+            h.assertTrue(com.marketplace.home.HomeData.get(server).homes(id).size() == 2, "delhome works");
+        } finally {
+            com.marketplace.Config.HOMES_FEE.set(oldFee);
+            com.marketplace.Config.HOMES_COOLDOWN.set(oldCooldown);
+        }
         h.succeed();
     }
 
@@ -305,6 +383,9 @@ final class FeatureGameTests {
         h.assertTrue(!h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK) && com.marketplace.fund.FundData.get(server).get("Fountain") != null,
                 "players can't run the reward");
         cmds.performPrefixedCommand(console, "fund run Fountain");
+        h.assertTrue(!h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK) && com.marketplace.fund.FundData.get(server).get("Fountain") != null,
+                "/fund run only shows the commands and a [Confirm] button");
+        cmds.performPrefixedCommand(console, "fund run Fountain confirm");
         h.assertTrue(h.getLevel().getBlockState(target).is(Blocks.GOLD_BLOCK), "reward command placed the block");
         h.assertTrue(com.marketplace.fund.FundData.get(server).get("Fountain") == null, "fund closed after the reward");
 
@@ -314,12 +395,38 @@ final class FeatureGameTests {
         cmds.performPrefixedCommand(b.createCommandSourceStack(), "fund give Bridge 1g");
         h.assertTrue(Economy.balance(server, a.getUUID()) == 10 && Economy.balance(server, b.getUUID()) == 350, "both chipped in");
         cmds.performPrefixedCommand(console, "fund run Bridge");
-        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") != null, "can't run before the goal is met");
+        cmds.performPrefixedCommand(console, "fund run Bridge confirm");
+        h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") != null, "can't run before the goal is met, even confirmed");
         cmds.performPrefixedCommand(console, "fund cancel Bridge");
         h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") != null, "cancel asks for confirmation first");
         cmds.performPrefixedCommand(console, "fund cancel Bridge confirm");
         h.assertTrue(com.marketplace.fund.FundData.get(server).get("Bridge") == null, "cancelled");
         h.assertTrue(Economy.balance(server, a.getUUID()) == 20 && Economy.balance(server, b.getUUID()) == 450, "everyone refunded");
+
+        // In the menu, Run reward needs a second click, and says plainly when there are no reward commands.
+        ServerPlayer admin = player(h, 0);
+        server.getPlayerList().op(admin.nameAndId(), java.util.Optional.of(net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER),
+                java.util.Optional.empty());
+        try {
+            cmds.performPrefixedCommand(console, "fund create Empty 1");
+            cmds.performPrefixedCommand(a.createCommandSourceStack(), "fund give Empty 1");
+            com.marketplace.fund.FundMenu.open(admin);
+            AbstractContainerMenu fm = admin.containerMenu;
+            click(fm, 0, admin);
+            h.assertTrue(name(fm, 51).equals("Run reward"), "run button shown, got " + name(fm, 51));
+            click(fm, 51, admin);
+            h.assertTrue(com.marketplace.fund.FundData.get(server).get("Empty") != null, "first click doesn't run it");
+            var lore = fm.getSlot(51).getItem().get(net.minecraft.core.component.DataComponents.LORE);
+            h.assertTrue(name(fm, 51).equals("Click again to close the fund") && lore != null
+                    && lore.lines().get(0).getString().contains("NO reward commands"), "confirmation says there are no reward commands");
+            click(fm, 4, admin); // any other click disarms it
+            click(fm, 51, admin);
+            h.assertTrue(com.marketplace.fund.FundData.get(server).get("Empty") != null, "another click in between disarms it");
+            click(fm, 51, admin);
+            h.assertTrue(com.marketplace.fund.FundData.get(server).get("Empty") == null, "second click runs it");
+        } finally {
+            server.getPlayerList().deop(admin.nameAndId());
+        }
 
         // What is saved loads back the same.
         com.marketplace.fund.Fund saved = new com.marketplace.fund.Fund("Saved", "desc", 300);

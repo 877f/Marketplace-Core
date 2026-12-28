@@ -49,6 +49,7 @@ public class FundMenu extends ServerMenu {
     private @Nullable String selected;
     private long pending;
     private boolean cancelArmed;
+    private boolean runArmed;
     private final List<Fund> shown = new ArrayList<>();
 
     public static void open(ServerPlayer player) {
@@ -89,6 +90,7 @@ public class FundMenu extends ServerMenu {
                 selected = shown.get(index).name;
                 pending = 0;
                 cancelArmed = false;
+                runArmed = false;
             } else if (index == PREV && page > 0) {
                 page--;
             } else if (index == NEXT) {
@@ -105,7 +107,9 @@ public class FundMenu extends ServerMenu {
             return;
         }
         boolean wasArmed = cancelArmed;
+        boolean wasRunArmed = runArmed;
         cancelArmed = false;
+        runArmed = false;
         for (int i = 0; i < AMOUNT_SLOTS.length; i++) {
             if (index == AMOUNT_SLOTS[i]) pending = Math.min(f.remaining(), pending + AMOUNTS[i]);
         }
@@ -116,8 +120,12 @@ public class FundMenu extends ServerMenu {
         } else if (index == CONFIRM && pending > 0) {
             if (Funds.contribute(server(), player, f, pending) > 0) pending = 0;
         } else if (index == RUN && isAdmin() && f.isMet()) {
-            Funds.runReward(player.createCommandSourceStack(), f);
-            selected = null;
+            if (wasRunArmed) {
+                Funds.runReward(player.createCommandSourceStack(), f);
+                selected = null;
+            } else {
+                runArmed = true; // like Cancel: a second click runs it
+            }
         } else if (index == CANCEL && isAdmin()) {
             if (wasArmed) {
                 Funds.cancel(server(), f, player.getScoreboardName());
@@ -213,10 +221,16 @@ public class FundMenu extends ServerMenu {
             cmds.add(Component.empty());
             cmds.add(Gui.text("Edit: /fund reward " + f.name + " add|remove", ChatFormatting.DARK_AQUA));
             set(REWARDS, Gui.button(Items.COMMAND_BLOCK, Gui.text("Reward commands", ChatFormatting.AQUA), cmds));
-            set(RUN, f.isMet()
-                    ? Gui.button(Items.NETHER_STAR, "Run reward", ChatFormatting.GREEN, "Runs the commands now, as you,", "where you are standing,",
-                            "then closes the fund.")
-                    : Gui.button(Items.STAINED_GLASS_PANE.gray(), "Run reward", ChatFormatting.GRAY, "Needs " + Money.format(f.remaining()) + " more"));
+            set(RUN, !f.isMet()
+                    ? Gui.button(Items.STAINED_GLASS_PANE.gray(), "Run reward", ChatFormatting.GRAY, "Needs " + Money.format(f.remaining()) + " more")
+                    : runArmed && f.rewards.isEmpty()
+                    ? Gui.button(Items.REDSTONE_BLOCK, "Click again to close the fund", ChatFormatting.RED, "There are NO reward commands:",
+                            "nothing is built or given.", "It only announces the reward.")
+                    : runArmed
+                    ? Gui.button(Items.REDSTONE_BLOCK, "Click again to run " + f.rewards.size() + " command" + (f.rewards.size() == 1 ? "" : "s"),
+                            ChatFormatting.RED, "They run as you, where you are", "standing, then the fund closes.")
+                    : Gui.button(Items.NETHER_STAR, "Run reward", ChatFormatting.GREEN, f.rewards.isEmpty() ? "No reward commands saved."
+                            : f.rewards.size() + " command" + (f.rewards.size() == 1 ? "" : "s") + " (see the command block).", "Click twice to run."));
             set(CANCEL, cancelArmed
                     ? Gui.button(Items.TNT, "Click again to cancel", ChatFormatting.RED, "Refunds " + Money.format(f.raised()) + " to "
                             + f.contributions.size() + " player(s).")

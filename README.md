@@ -24,7 +24,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 | Server shop | `/shop`: browse categories, click to buy |
 | Auction house | `/ah` to browse · `/ah sell <price>` lists the item in your hand · `/mail` collects expired items |
 | Trade | `/trade <player>` → they click **[Accept]** → add items/money → both click Ready |
-| Homes | `/sethome [name]` · `/home [name]` · `/delhome <name>` · `/homes` |
+| Homes | `/sethome [name]` · `/home [name]` · `/delhome <name>` · `/homes` (each teleport costs 100c by default; `/home` shows the price and your balance and waits for you to click **[Confirm]**) |
 | Server funds | `/fund` opens the menu: pick a fund, add up an amount, **Confirm** · `/fund give <name> <amount>` · `/fund list` · `/fund info <name>` |
 | Coin Acceptor | place it, sneak + right-click (empty hand) to set the price; anyone who pays gets a redstone pulse |
 | Admin panel | `/mpadmin`: open any menu, browse every command by category, see server stats, run your quick actions (below) |
@@ -33,7 +33,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 **Server funds (admins):**
 1. `/fund create <name> <goal> [description]` opens a fund and tells everyone.
 2. `/fund reward <name> add <command>` saves a command for the reward, e.g. `/fund reward Fountain add fill 10 64 10 14 64 14 minecraft:water`. Each command is checked when you add it, so a typo is refused straight away. `/fund reward <name>` lists them, with **[x]** to remove one (`/fund reward <name> remove <n>`).
-3. When the goal is met everyone is told, and online admins get a **[Run reward]** button (admins who log in later get it too). Nothing runs until you click it, run `/fund run <name>`, or press **Run reward** in the fund's menu.
+3. When the goal is met everyone is told, and online admins get a **[Run reward]** button (admins who log in later get it too). Nothing runs until you confirm: the button and `/fund run <name>` list the reward commands (or say plainly that there are none) and wait for you to click **[Confirm]**, and **Run reward** in the fund's menu needs a second click.
 4. The commands run in order **as you, where you are standing**: they use your own permissions, and `~ ~ ~` means your position. From the console they run with full permission at world spawn, so use absolute coordinates. Each command reports done or FAILED; a failed one can be run by hand. The fund then closes.
 5. `/fund setgoal <name> <goal>` changes the goal (not below what's raised). `/fund cancel <name>` asks for confirmation, then closes the fund and refunds every contributor exactly what they gave, offline players included.
 

@@ -83,8 +83,9 @@ public final class Config {
             .defineInRange("maxHomes", 3, 1, 1000);
 
     public static final ModConfigSpec.LongValue HOMES_FEE = B
-            .comment("Copper charged per /home teleport (0 = free).")
-            .defineInRange("teleportFee", 5L, 0L, Long.MAX_VALUE);
+            .comment("Copper charged per /home teleport (0 = free). Players confirm the fee with a chat button before",
+                    "anything is charged; at 0 there is no confirmation.")
+            .defineInRange("teleportFee", 100L, 0L, Long.MAX_VALUE);
 
     public static final ModConfigSpec.IntValue HOMES_COOLDOWN = B
             .comment("Seconds between /home teleports.")

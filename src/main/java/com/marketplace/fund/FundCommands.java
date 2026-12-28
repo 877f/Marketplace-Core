@@ -63,7 +63,9 @@ public final class FundCommands {
                                 .then(Commands.literal("remove")
                                         .then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(FundCommands::rewardRemove)))))
                 .then(Commands.literal("run").requires(FundCommands::admin)
-                        .then(Commands.argument("name", StringArgumentType.word()).suggests(FUNDS).executes(FundCommands::run)))
+                        .then(Commands.argument("name", StringArgumentType.word()).suggests(FUNDS)
+                                .executes(ctx -> run(ctx, false))
+                                .then(Commands.literal("confirm").executes(ctx -> run(ctx, true)))))
                 .then(Commands.literal("cancel").requires(FundCommands::admin)
                         .then(Commands.argument("name", StringArgumentType.word()).suggests(FUNDS)
                                 .executes(ctx -> cancel(ctx, false))
@@ -196,7 +198,7 @@ public final class FundCommands {
         src.sendSuccess(() -> Component.literal(f.name + "'s goal is now " + Money.format(goal) + ".").withStyle(ChatFormatting.GREEN), true);
         if (!wasMet && f.isMet()) {
             src.sendSuccess(() -> Component.literal("That's already been raised: the fund is ready. ").withStyle(ChatFormatting.YELLOW)
-                    .append(Funds.button("[Run reward]", ChatFormatting.GREEN, "/fund run " + f.name, "Run the saved commands now")), false);
+                    .append(Funds.button("[Run reward]", ChatFormatting.GREEN, "/fund run " + f.name, "Shows the reward commands and asks you to confirm")), false);
         }
         return 1;
     }
@@ -268,10 +270,19 @@ public final class FundCommands {
         return 1;
     }
 
-    private static int run(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int run(CommandContext<CommandSourceStack> ctx, boolean confirmed) throws CommandSyntaxException {
+        CommandSourceStack src = ctx.getSource();
         Fund f = fund(ctx);
         if (f == null) return 0;
-        return Funds.runReward(ctx.getSource(), f) ? 1 : 0;
+        if (!confirmed) {
+            if (!f.isMet()) {
+                src.sendFailure(Component.literal(f.name + " still needs " + Money.format(f.remaining()) + "."));
+                return 0;
+            }
+            Funds.sendRunPrompt(src, f);
+            return 1;
+        }
+        return Funds.runReward(src, f) ? 1 : 0;
     }
 
     private static int cancel(CommandContext<CommandSourceStack> ctx, boolean confirmed) throws CommandSyntaxException {

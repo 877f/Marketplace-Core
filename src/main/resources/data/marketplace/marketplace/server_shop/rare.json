@@ -11,7 +11,6 @@
     { "item": "minecraft:enchanted_golden_apple", "count": 1, "price": 200 },
     { "item": "minecraft:totem_of_undying",       "count": 1, "price": 300 },
     { "item": "minecraft:heart_of_the_sea",       "count": 1, "price": 500 },
-    { "item": "minecraft:trident",                "count": 1, "price": 800 },
-    { "item": "minecraft:elytra",                 "count": 1, "price": 2500 }
+    { "item": "minecraft:trident",                "count": 1, "price": 800 }
   ]
 }

@@ -18,8 +18,6 @@
     { "item": "minecraft:diamond",                "price": 5 },
     { "item": "minecraft:emerald",                "price": 2 },
     { "item": "minecraft:amethyst_shard",         "price": 1, "count": 8 },
-    { "item": "minecraft:saddle",                 "price": 15 },
-    { "item": "minecraft:name_tag",               "price": 15 },
     { "item": "minecraft:iron_horse_armor",       "price": 5 },
     { "item": "minecraft:golden_horse_armor",     "price": 10 },
     { "item": "minecraft:diamond_horse_armor",    "price": 25 },

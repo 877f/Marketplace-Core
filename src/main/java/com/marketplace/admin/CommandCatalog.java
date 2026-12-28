@@ -72,9 +72,9 @@ public final class CommandCatalog {
                     fill("trade", "<player>", false, "Ask someone to trade"),
                     run("trade accept", false, "Accept a trade request"),
                     run("trade deny", false, "Decline a trade request"),
-                    run("homes", false, "List your homes (click one to go)"),
+                    run("homes", false, "List your homes (click one, then confirm)"),
                     fill("sethome", "[name]", false, "Set a home where you stand"),
-                    fill("home", "[name]", false, "Teleport home"),
+                    fill("home", "[name]", false, "Teleport home: shows the fee and", "your balance, click [Confirm] to go"),
                     fill("delhome", "<name>", false, "Delete a home"))),
             new Category("Funds", Items.BEACON, List.of(
                     menu("fund", "Chip in to a server fund"),
@@ -83,7 +83,7 @@ public final class CommandCatalog {
                     fill("fund give", "<name> <amount>", false, "Chip in from chat"),
                     fill("fund create", "<name> <goal> [description]", true, "Open a new fund"),
                     fill("fund reward", "<name> add <command>", true, "Save a reward command", "(or: <name> remove <n>, <name> list)"),
-                    fill("fund run", "<name>", true, "Run a met fund's rewards, as you, here"),
+                    fill("fund run", "<name>", true, "Run a met fund's rewards, as you, here", "(shows the commands, then [Confirm])"),
                     fill("fund setgoal", "<name> <goal>", true, "Change a fund's goal"),
                     fill("fund cancel", "<name>", true, "Close a fund and refund everyone"))),
             new Category("Plots", Items.GRASS_BLOCK, List.of(

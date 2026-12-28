@@ -97,8 +97,6 @@ Prices are per **bundle** (`count` items). Partial bundles are not paid and are 
 | Diamond | 5c |
 | Emerald | 2c |
 | Amethyst Shard | 1c / 8 |
-| Saddle | 15c |
-| Name Tag | 15c |
 | Iron / Gold / Diamond Horse Armor | 5c / 10c / 25c |
 | Enchanted Golden Apple | 50c |
 | Blaze Rod | 1c |
@@ -160,7 +158,8 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 ## 11. Homes (v0.2)
 
 - `/sethome [name]`, `/home [name]`, `/delhome <name>`, `/homes` (click a name to teleport).
-- Defaults: 3 homes, 5c per teleport (refunded if the teleport fails), 30s cooldown. Teleporting across dimensions is allowed. Everything is configurable, and homes can be disabled for servers that use another homes mod.
+- `/home [name]` first shows the home, the fee and your balance with a **[Confirm]** button; nothing is charged and nobody moves until it is clicked. The button runs `/home <name> confirm <token>`; the token works once and expires after 30s, so a double click can't charge twice. The home, cooldown and balance are checked before the button is shown and again on confirm. Clicking a name in `/homes` goes through the same confirmation. With the fee set to 0 there is no confirmation. A home named "confirm" works like any other.
+- Defaults: 3 homes, 100c per teleport (refunded if the teleport fails), 30s cooldown. Changing the default only affects new config files: an existing `marketplace-synced.toml` keeps its `teleportFee`. Teleporting across dimensions is allowed. Everything is configurable, and homes can be disabled for servers that use another homes mod.
 
 ## 12. Coin Acceptor (v0.2)
 
@@ -172,7 +171,7 @@ A public Java API for companion mods (`com.marketplace.api.MarketplaceAPI`):
 ## 13. Server funds (v0.3)
 
 - Players chip in toward a goal for a reward for the whole server. Several funds can be open at once. `/fund` opens a menu: amount buttons add up a pending amount, and nothing is taken until **Confirm**. `/fund give <name> <amount>` does the same from chat. A contribution is capped at what the fund still needs, and a fund that has met its goal takes no more.
-- Admins (`marketplace.admin.fund`) create funds, save reward commands, and run them. Commands are parse-checked when added. They run only when an admin triggers them after the goal is met, as that admin (their permissions, their position), then the fund closes. The console runs them with full permission at world spawn.
+- Admins (`marketplace.admin.fund`) create funds, save reward commands, and run them. Commands are parse-checked when added. They run only when an admin triggers them after the goal is met, as that admin (their permissions, their position), then the fund closes. Triggering needs confirmation: `/fund run <name>` and the chat **[Run reward]** button list the commands (or say plainly that there are none, so confirming only closes the fund) with a **[Confirm]** button that runs `/fund run <name> confirm`, and the menu's **Run reward** needs a second click. The console runs them with full permission at world spawn.
 - Cancelling refunds every contributor exactly what they gave, to their balance (works offline, with a message on next login).
 - The goal being met is always announced; individual contributions are announced unless `funds.announceContributions` is false. Saved in `world/data/marketplace/funds.dat`.
 
