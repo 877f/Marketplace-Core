@@ -46,6 +46,7 @@ public class MarketplaceCore {
         bus.addListener(com.marketplace.command.MarketCommands::register);
         bus.addListener(com.marketplace.home.HomeCommands::register);
         bus.addListener(com.marketplace.home.SpawnCommand::register);
+        bus.addListener(com.marketplace.command.CommandList::register);
         bus.addListener(com.marketplace.home.SpawnPoint::onRespawnPosition);
         bus.addListener(com.marketplace.fund.FundCommands::register);
         bus.addListener(com.marketplace.fund.Funds::onLogin);

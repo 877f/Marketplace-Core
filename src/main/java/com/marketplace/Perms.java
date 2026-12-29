@@ -28,6 +28,8 @@ public final class Perms {
     public static final PermissionNode<Boolean> TRADE = everyone("command.trade");
     public static final PermissionNode<Boolean> HOME = everyone("command.home");
     public static final PermissionNode<Boolean> SPAWN = everyone("command.spawn");
+    /** /commands, and the command list plain /help shows. Without it /help is vanilla's. */
+    public static final PermissionNode<Boolean> COMMANDS = everyone("command.commands");
     public static final PermissionNode<Boolean> ACCEPTOR_PLACE = everyone("acceptor.place");
     /** /fund, /fund list|info|give */
     public static final PermissionNode<Boolean> FUND = everyone("command.fund");
@@ -53,7 +55,7 @@ public final class Perms {
 
     public static void gather(PermissionGatherEvent.Nodes event) {
         event.addNodes(BAL, BAL_OTHERS, BALTOP, PAY, WITHDRAW, DEPOSIT, SELL, SHOP_CREATE, SERVER_SHOP, AUCTION, MAIL,
-                TRADE, HOME, SPAWN, ACCEPTOR_PLACE, FUND, ADMIN_ECO, ADMIN_SHOPS, ADMIN_FUND, ADMIN_PANEL);
+                TRADE, HOME, SPAWN, COMMANDS, ACCEPTOR_PLACE, FUND, ADMIN_ECO, ADMIN_SHOPS, ADMIN_FUND, ADMIN_PANEL);
     }
 
     public static boolean has(ServerPlayer player, PermissionNode<Boolean> node) {

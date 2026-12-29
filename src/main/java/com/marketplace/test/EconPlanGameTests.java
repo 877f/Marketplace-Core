@@ -166,7 +166,7 @@ final class EconPlanGameTests {
     }
 
     /** A new survival player, standing in this test's area, with 500g. */
-    private static TestPlayer join(GameTestHelper h, String prefix) {
+    static TestPlayer join(GameTestHelper h, String prefix) {
         TestPlayer p = login(h, UUID.randomUUID(), "E" + prefix + IDS.incrementAndGet()); // "E": unique next to other mods' test players
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // the test server defaults to creative; players are survival
         Vec3 here = h.absoluteVec(new Vec3(1.5, 2, 1.5));

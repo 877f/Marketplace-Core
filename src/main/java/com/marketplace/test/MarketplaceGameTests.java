@@ -72,6 +72,7 @@ public final class MarketplaceGameTests {
         MenuSafetyGameTests.FUNCTIONS.register(modBus);
         EconPlanGameTests.FUNCTIONS.register(modBus);
         SpawnGameTests.FUNCTIONS.register(modBus);
+        CommandListGameTests.FUNCTIONS.register(modBus);
         modBus.addListener(MarketplaceGameTests::registerTests);
     }
 
@@ -83,6 +84,7 @@ public final class MarketplaceGameTests {
         all.addAll(MenuSafetyGameTests.TESTS.keySet());
         all.addAll(EconPlanGameTests.TESTS.keySet());
         all.addAll(SpawnGameTests.TESTS.keySet());
+        all.addAll(CommandListGameTests.TESTS.keySet());
         for (String name : all) {
             ResourceKey<Consumer<GameTestHelper>> fn = ResourceKey.create(Registries.TEST_FUNCTION, id(name));
             event.registerTest(id(name), new FunctionGameTestInstance(fn,

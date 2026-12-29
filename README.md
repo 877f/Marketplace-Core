@@ -15,6 +15,7 @@ A coin economy for NeoForge **26.2** (Java 25; this is the 26.2 backport branch)
 
 | Action | How |
 |---|---|
+| Command list | `/commands` (or plain `/help`): one line per category with every Marketplace command you can use; click one to run it or put it in the chat box, hover for what it does. Only you see it. Admin commands are never listed, and Plots and Aircraft commands only show when those mods are installed. `/help <command>` is vanilla's; the console still gets vanilla's `/help` |
 | Check money | `/bal` · `/bal <player>` · `/baltop` (alias `/topbal`) |
 | Send money | `/pay <player> <amount>` (amounts: `150`, `30c`, `2s`, `1g5s`) |
 | Coins | `/withdraw <amount>` · right-click a coin stack to deposit it · `/deposit` for everything |
@@ -63,7 +64,7 @@ Everything in the panel runs with your own permissions, so it can't do anything 
   ```
   Prices are in copper per bundle of `count` items. `price: 0` removes an item. Run `/reload` to apply changes.
 - **Server shop catalog:** `data/marketplace/marketplace/server_shop/*.json`, one file per category (`name`, `icon`, `order`, `entries` with `item`/`count`/`price`).
-- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,spawn,fund}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund`, `marketplace.admin.panel` (OP 2 by default).
+- **Permissions** (LuckPerms and others): `marketplace.command.{bal,bal.others,baltop,pay,withdraw,deposit,sell,shop,ah,mail,trade,home,spawn,fund,commands}`, `marketplace.shop.create`, `marketplace.acceptor.place` (everyone by default; without `command.commands`, plain `/help` is vanilla's); `marketplace.admin.eco`, `marketplace.admin.shops`, `marketplace.admin.fund`, `marketplace.admin.panel` (OP 2 by default).
 - **Transaction log:** `logs/marketplace-transactions.log`.
 
 ## For other mods
@@ -89,6 +90,7 @@ Listen to `com.marketplace.api.TransactionEvent.Pre` on `NeoForge.EVENT_BUS` and
 ```
 api/       MarketplaceAPI, TransactionEvent, SaleCheckEvent (public)
 economy/   Money, Economy, EconomyData, TransactionLog
+command/   EconomyCommands, MarketCommands, CommandList (/commands and plain /help)
 item/      coins, pouch, registration
 sell/      SellPrices (datapack loader), MarketData (supply/demand), SellMenu
 shop/      Shop, ShopData, ShopManager (signs + protection), ShopTrade, owner/customer menus,

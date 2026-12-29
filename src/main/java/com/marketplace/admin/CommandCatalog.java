@@ -8,9 +8,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 /**
- * The commands the admin panel lists, by category. Each entry is checked against the live command
- * tree, so a category only shows what the viewer can actually use, and the Plots category only
- * appears when Marketplace Plots is installed.
+ * The commands the admin panel and /commands list, by category. Each entry is checked against the
+ * live command tree, so a category only shows what the viewer can actually use, and the Plots and
+ * Aircraft categories only appear when those mods are installed.
  */
 public final class CommandCatalog {
     private CommandCatalog() {}
@@ -26,7 +26,10 @@ public final class CommandCatalog {
         INFO
     }
 
-    /** {@code command}: what is run or filled in (no slash). {@code usage}: shown as the item's name. */
+    /**
+     * {@code command}: what is run or filled in (no slash). {@code usage}: shown as the item's name.
+     * {@code admin}: for admins only; /commands never lists these, even to ops.
+     */
     public record Entry(Kind kind, String command, String usage, boolean admin, String... description) {}
 
     public record Category(String name, Item icon, List<Entry> entries) {}
@@ -43,8 +46,8 @@ public final class CommandCatalog {
         return new Entry(Kind.FILL, cmd + " ", "/" + cmd + " " + args, admin, desc);
     }
 
-    private static Entry info(String title, String... desc) {
-        return new Entry(Kind.INFO, "", title, false, desc);
+    private static Entry info(String title, boolean admin, String... desc) {
+        return new Entry(Kind.INFO, "", title, admin, desc);
     }
 
     public static final List<Category> CATEGORIES = List.of(
@@ -61,9 +64,9 @@ public final class CommandCatalog {
             new Category("Shops & selling", Items.CHEST, List.of(
                     menu("shop", "The server shop: buy by category"),
                     menu("sell", "Sell items to the server"),
-                    info("Chest shop", "Sneak-place a sign on a chest,", "write [Shop] on line 1,", "then right-click the sign."),
-                    info("Admin shop", "Write [AdminShop] on any sign", "for an infinite-stock shop.", "(Admins only)"),
-                    info("Coin Acceptor", "Place it, sneak + right-click with", "an empty hand to set the price.", "Paying it gives a redstone pulse."))),
+                    info("Chest shop", false, "Sneak-place a sign on a chest,", "write [Shop] on line 1,", "then right-click the sign."),
+                    info("Admin shop", true, "Write [AdminShop] on any sign", "for an infinite-stock shop.", "(Admins only)"),
+                    info("Coin Acceptor", false, "Place it, sneak + right-click with", "an empty hand to set the price.", "Paying it gives a redstone pulse."))),
             new Category("Auction & mail", Items.BELL, List.of(
                     menu("ah", "Browse the auction house"),
                     fill("ah sell", "<price>", false, "List the item in your hand"),
